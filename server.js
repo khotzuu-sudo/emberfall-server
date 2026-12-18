@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const accounts = require('./accounts');
 
 const PORT = process.env.PORT || 8080;
 const PUBLIC = path.join(__dirname, 'public');
@@ -20,6 +21,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 const httpServer = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+  if (u.pathname.startsWith('/api/')) return accounts(req, res, u.pathname);
   if (u.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok ' + clients.size); }
   if (u.pathname !== '/' && u.pathname !== '/index.html') { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
   const file = fs.existsSync(path.join(PUBLIC, 'index.html')) ? path.join(PUBLIC, 'index.html') : path.join(__dirname, 'index.html');

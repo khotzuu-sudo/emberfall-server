@@ -107,7 +107,9 @@ h4{margin:12px 0 4px;font-size:15px}
 .pick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
 .hc{width:40px;height:40px;min-height:0;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.3)}.hc.sel{outline:3px solid #fff;outline-offset:2px}
 .cw{width:min(520px,100%);display:flex;flex-direction:column;gap:10px}
-#cerr{color:#ff9a7a;margin:0;min-height:20px;font-weight:800}
+#cerr,.aerr{color:#ff9a7a;margin:0;min-height:20px;font-weight:800;text-align:center}
+.amut{margin:0;font-size:13px;color:#f1e6d6;text-align:center;text-shadow:0 1px 4px #000}
+#acctbar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}#acctbar button{min-height:38px;font-size:13px}
 #death{position:fixed;inset:0;background:rgba(50,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:6;text-align:center;padding:20px}
 #death h2{font:900 34px Cinzel,serif;margin:0}
 #pop{position:fixed;z-index:4;background:#15212a;border:1px solid var(--ed);border-radius:14px;padding:10px;width:210px}
@@ -158,10 +160,22 @@ h4{margin:12px 0 4px;font-size:15px}
     <p>Tap the ground to walk, tap a monster to fight, or drag anywhere to steer.</p>
   </div>
 </section>
+<section id="sAuth" class="screen" hidden>
+  <h2>Your account</h2>
+  <div class="cw">
+    <input id="aname" maxlength="16" placeholder="Account name" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <input id="apass" type="password" maxlength="72" placeholder="Password" autocomplete="current-password">
+    <p id="aerr" class="aerr"></p>
+    <div class="row" style="justify-content:center"><button class="cta" id="aLogin">Log in</button><button id="aReg">Create account</button></div>
+    <p class="amut">An account saves your heroes online, so you can play them on any device.</p>
+    <button id="aGuest">Play as guest</button>
+    <p class="amut">Guest heroes are saved on this device only. Log in or create an account later and they move into it.</p>
+  </div>
+</section>
 <section id="sServer" class="screen" hidden>
   <h2>Choose a server</h2>
   <div id="slist" class="cw"></div>
-  <small>Servers are simulated in this build: the other adventurers you meet are computer-controlled.</small>
+  <div id="acctbar" class="amut"></div>
 </section>
 <section id="sCreate" class="screen" hidden>
   <h2>Create your hero</h2>
@@ -209,10 +223,19 @@ window.efNet=(function(){
     peers(){return this._peers},
     leave(){rooms.delete(name);tx({t:'leave',room:name});return Promise.resolve()}};
    rooms.set(name,r);tx({t:'join',room:name,p:null})}return Promise.resolve(r)}};
+ function httpBase(){return server().trim().replace(/\/+$/,'').replace(/^ws/,'http').replace(/^(?!https?:\/\/)/,'https://')}
+ async function call(method,path,body,token,keepalive){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),keepalive?10000:75000);
+  try{const r=await fetch(httpBase()+path,{method,headers:Object.assign({'content-type':'application/json'},token?{authorization:'Bearer '+token}:{}),body:body?JSON.stringify(body):undefined,signal:ctl.signal,keepalive:!!keepalive});
+   let j={};try{j=await r.json()}catch(e){}
+   if(!r.ok){const e=new Error(j.error||'Server error ('+r.status+')');e.status=r.status;throw e}return j}
+  catch(e){if(e.status)throw e;const x=new Error(e.name==='AbortError'?'The server did not answer. Try again in a moment.':'Could not reach the server. Check your connection.');x.status=0;throw x}
+  finally{clearTimeout(tm)}}
  let started=false;
  return{
   use(cap){if(cap!=='room')return Promise.resolve(null);if(!started){started=true;connect()}return Promise.resolve(lobby)},
   online:()=>open,
+  call,
   onStatus(f){statusCbs.push(f)},
   server,
   setServer(s){s=String(s||'').trim();if(s)localStorage.setItem(KEY,s);else localStorage.removeItem(KEY);if(ws){try{ws.close()}catch(e){}}else if(started)connect()}};
@@ -1017,7 +1040,7 @@ function renderSheet(arg){const B=$('sheetB'),Tt=$('sheetT');let h='';const s=st
  else if(sheetKind==='map'){Tt.textContent='World of Emberfall';const cols={snow:'#dfe9f0',forest:'#7fb26a',dark:'#8a83a3',marsh:'#97b48a',town:'#f2d58a',grass:'#a8d98a',sand:'#ecd49e',hills:'#c8cf8a',lava:'#d98a6a'};
   h='<div class="wmap">'+ZONES.map((z,i)=>`<div class="${i===L.zi?'here':''}" style="background:${cols[z.pal]}"><b>${z.n}</b>${z.town?'Town':'Lv '+z.lv[0]+'–'+z.lv[1]}${z.boss?'<br>Boss: '+MOB[z.boss].n:''}${i===L.zi?'<br>You are here':''}</div>`).join('')+'</div><p class="mut">Walk off the glowing edge of a zone to travel to the next one. Oskar the Ferryman in Larkmere can also carry you for a fee.</p>';
   h+='<h4>MVP bosses</h4><p class="mut">Each wild zone has a boss. The adventurer who deals the most damage is the MVP and wins bonus exp plus a guaranteed prize.</p>'+ZONES.filter(z=>z.boss).map(z=>{const d=MOB[z.boss],t=(S.bt[z.id]||0)-Date.now();return`<div class="stat"><div><b>${esc(d.n)}</b><small>Lv ${d.lv} · ${esc(z.n)} · prize: ${d.mvp.map(i=>esc(ITEMS[i].n)).join(' or ')}</small></div><span></span><b style="color:${t<=0?'#78e8a2':'var(--mut)'};white-space:nowrap">${t<=0?'Ready':fmtT(t)}</b></div>`}).join('')}
- else if(sheetKind==='opts'){Tt.textContent='Menu';h=`<div class="box"><b>${esc(SRV.n)}</b> <small>${esc(SRV.reg)} · ${netOn()?'connected live: real players on this server appear with gold names':ownNet()?'not connected to the game server yet':'offline: no live connection in this view'} · your hero saves on this device</small></div>${ownNet()?`<h4>Game server</h4><p class="mut">The official server is <b>emberonline.onrender.com</b>. Clear the box and tap Save to go back to it. Everyone who plays together must use the same address.</p><div class="row" style="flex-wrap:nowrap"><input id="srvaddr" value="${esc(window.efNet.server())}" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #ffffff33;background:#0003;color:inherit" autocomplete="off" spellcheck="false"><button data-act="srvaddr">Save</button></div>`:''}<div class="row"><button data-act="snd">Sound: ${S.opts.snd?'On':'Off'}</button><button data-act="mus">Music: ${S.opts.mus?'On':'Off'}</button><button data-act="sim">Simulated players: ${simOn()?'On':'Off'}</button></div><h4>How to play</h4><p class="mut">Tap the ground to walk. Tap a monster to fight it. Drag anywhere to steer like a joystick. Skills sit beside the Attack button; Auto hunts nearby monsters and drinks tonics for you. Keyboard: WASD to move, Space to attack, 1 2 3 for skills, Q and E for potions.</p><div class="row" style="margin-top:12px"><button data-act="srv">Change server</button><button data-act="del">${delArm?'Tap again to delete for good':'Delete this hero'}</button></div>`}
+ else if(sheetKind==='opts'){Tt.textContent='Menu';h=`<div class="box"><b>${esc(SRV.n)}</b> <small>${esc(SRV.reg)} · ${netOn()?'connected live: real players on this server appear with gold names':ownNet()?'not connected to the game server yet':'offline: no live connection in this view'} · your hero saves on this device</small></div>${ownNet()?`<h4>Game server</h4><p class="mut">The official server is <b>emberonline.onrender.com</b>. Clear the box and tap Save to go back to it. Everyone who plays together must use the same address.</p><div class="row" style="flex-wrap:nowrap"><input id="srvaddr" value="${esc(window.efNet.server())}" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #ffffff33;background:#0003;color:inherit" autocomplete="off" spellcheck="false"><button data-act="srvaddr">Save</button></div>`:''}<div class="row"><button data-act="snd">Sound: ${S.opts.snd?'On':'Off'}</button><button data-act="mus">Music: ${S.opts.mus?'On':'Off'}</button><button data-act="sim">Simulated players: ${simOn()?'On':'Off'}</button></div><h4>How to play</h4><p class="mut">Tap the ground to walk. Tap a monster to fight it. Drag anywhere to steer like a joystick. Skills sit beside the Attack button; Auto hunts nearby monsters and drinks tonics for you. Keyboard: WASD to move, Space to attack, 1 2 3 for skills, Q and E for potions.</p>${EF?`<h4>Account</h4><div class="row" style="align-items:center"><small style="flex:1">${ACCT?'Logged in as <b>'+esc(ACCT.name)+'</b>: this hero is saved online.':'Playing as guest: this hero is saved on this device only. Log in or create an account to keep it online.'}</small><button data-act="acct">${ACCT?'Log out':'Log in or sign up'}</button></div>`:''}<div class="row" style="margin-top:12px"><button data-act="srv">Change server</button><button data-act="del">${delArm?'Tap again to delete for good':'Delete this hero'}</button></div>`}
  else if(sheetKind==='npc'){const n=arg||sheetNpc;sheetNpc=n;Tt.textContent=n.n;h=npcHtml(n)}
  B.innerHTML=h}
 let sheetNpc=null;
@@ -1052,7 +1075,8 @@ $('sheetB').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case'leavept':NET.pt=null;refreshParty();chat('cp','Party','You left the party.');netSend(true);break;
  case'snd':S.opts.snd=S.opts.snd?0:1;break;case'mus':S.opts.mus=S.opts.mus?0:1;break;
  case'srv':saveNow();closeSheet();toServers();return;
- case'del':if(!delArm){delArm=true;break}try{localStorage.removeItem(KEY(SRV.id))}catch(x){}delete mem.saves[SRV.id];S=null;closeSheet();toServers();return;
+ case'acct':closeSheet();if(ACCT)logOut();else toAuth();return;
+ case'del':if(!delArm){delArm=true;break}try{localStorage.removeItem(KEY(SRV.id))}catch(x){}delete mem.saves[SRV.id];if(ACCT)EF.call('DELETE','/api/save/'+SRV.id,null,ACCT.token).catch(()=>{});S=null;closeSheet();toServers();return;
  case'tab':shopTab=id;break;
  case'buy':{const n=+b.dataset.n,it=ITEMS[id],pr=it.buy||it.price;if(S.crowns>=pr*n){S.crowns-=pr*n;addItem(id,n);sfx('buy');toast('Bought '+it.n+(n>1?' x'+n:''))}break}
  case'sell':if(!S.inv[id]||(ITEMS[id].t!=='etc'&&S.inv[id]<=wornCount(id)))break;S.crowns+=sellPrice(id);remItem(id);sfx('buy');break;
@@ -1103,16 +1127,52 @@ $('chatf').addEventListener('submit',e=>{e.preventDefault();playerSay($('chatin'
 $('bRevive').onclick=revive;
 
 /* ================= SAVE ================= */
-const KEY=id=>'emberfall_v1_'+id;
+/* Accounts (only in the app and web versions, which have window.efNet).
+   Guests save to this device under emberfall_v1_<server>; an account keeps a
+   local copy under emberfall_acct_<name>_<server> and syncs it to the server. */
+const EF=window.efNet||null,AKEY='emberfall_auth',GUESTK='emberfall_guest';
+let ACCT=null;if(EF)try{ACCT=JSON.parse(localStorage.getItem(AKEY)||'null')}catch(e){}
+const GKEY=id=>'emberfall_v1_'+id;
+const KEY=id=>ACCT?'emberfall_acct_'+ACCT.name.toLowerCase()+'_'+id:GKEY(id);
 mem.saves={};mem.boss={};
-function loadSave(id){let a=null,b=mem.saves[id]||null;try{a=JSON.parse(localStorage.getItem(KEY(id))||'null')}catch(e){}if(a&&a.v!==1)a=null;if(a&&b)return(a.saved||0)>=(b.saved||0)?a:b;return a||b}
-function saveNow(){if(!S||!SRV||state!=='game')return;S.x=Math.round(P.x);S.y=Math.round(P.y);S.saved=Date.now();mem.saves[SRV.id]=S;try{localStorage.setItem(KEY(SRV.id),JSON.stringify(S))}catch(e){}}
-setInterval(saveNow,8000);addEventListener('pagehide',saveNow);
+const readKey=k=>{try{const a=JSON.parse(localStorage.getItem(k)||'null');return a&&a.v===1?a:null}catch(e){return null}};
+const writeKey=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function loadSave(id){const a=readKey(KEY(id)),b=mem.saves[id]||null;if(a&&b)return(a.saved||0)>=(b.saved||0)?a:b;return a||b}
+let pushT=0;
+function cloudPush(force){if(!ACCT||!S||!SRV)return;const now=Date.now();if(!force&&now-pushT<20000)return;pushT=now;
+ EF.call('PUT','/api/save/'+SRV.id,{data:S},ACCT.token,force).catch(e=>{if(e.status===401)authExpired()})}
+function saveNow(force){if(!S||!SRV||state!=='game')return;S.x=Math.round(P.x);S.y=Math.round(P.y);S.saved=Date.now();mem.saves[SRV.id]=S;writeKey(KEY(SRV.id),S);cloudPush(force===true)}
+setInterval(saveNow,8000);addEventListener('pagehide',()=>saveNow(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow(true)});
+function setAcct(a){ACCT=a;mem.saves={};if(a){localStorage.setItem(AKEY,JSON.stringify(a));localStorage.removeItem(GUESTK)}else localStorage.removeItem(AKEY)}
+// Merge the account's online heroes with this device's copies, and move guest heroes into empty account slots.
+async function mergeSaves(cloud){const moved=[];
+ for(const s of SERVERS){const id=s.id,c=cloud&&cloud[id]&&cloud[id].v===1?cloud[id]:null,l=readKey(KEY(id));
+  if(c&&(!l||(c.saved||0)>=(l.saved||0)))writeKey(KEY(id),c);
+  else if(l&&(!c||(l.saved||0)>(c.saved||0)))await EF.call('PUT','/api/save/'+id,{data:l},ACCT.token).catch(()=>{});
+  if(!c&&!l){const g=readKey(GKEY(id));if(g){try{await EF.call('PUT','/api/save/'+id,{data:g},ACCT.token);writeKey(KEY(id),g);localStorage.removeItem(GKEY(id));moved.push(g.name+' ('+s.n+')')}catch(e){}}}}
+ return moved}
+function authExpired(){if(!ACCT)return;setAcct(null);if(state==='game'){toast('Your log-in expired. Playing as guest until you log in again.')}else toAuth('Your log-in expired. Please log in again.')}
+async function syncAcct(){if(!ACCT)return;try{const r=await EF.call('GET','/api/me',null,ACCT.token);const moved=await mergeSaves(r.saves);if(state==='server')renderServers();if(moved.length)toast('Moved into your account: '+moved.join(', '))}catch(e){if(e.status===401)authExpired()}}
+function toAuth(msg){if(state==='game')saveNow(true);netLeave();state='auth';show('sAuth');$('hud').hidden=true;$('aerr').textContent=msg||'';$('apass').value=''}
+let authBusy=false;
+async function doAuth(kind){if(authBusy)return;const name=$('aname').value.trim(),pass=$('apass').value;
+ if(!name||!pass){$('aerr').textContent='Enter an account name and password.';return}
+ authBusy=true;$('aerr').textContent='Connecting… a sleeping server can take up to a minute to wake.';$('aerr').style.color='#f1e6d6';
+ try{const r=await EF.call('POST','/api/'+kind,{name,pass});setAcct({name:r.name,token:r.token});$('apass').value='';
+  const moved=await mergeSaves(r.saves);toServers();toast((kind==='register'?'Account created. ':'Welcome back, '+r.name+'. ')+(moved.length?'Moved into your account: '+moved.join(', '):''))}
+ catch(e){$('aerr').textContent=e.message}finally{authBusy=false;$('aerr').style.color=''}}
+async function logOut(){const a=ACCT;if(state==='game'){saveNow(true);state='auth'}setAcct(null);if(a)EF.call('POST','/api/logout',null,a.token).catch(()=>{});toAuth('You logged out.')}
+function renderAcctBar(){const e=$('acctbar');if(!EF){e.innerHTML='';return}
+ e.innerHTML=ACCT?`<span>Logged in as <b>${esc(ACCT.name)}</b> · heroes saved online</span><button data-acct="out">Log out</button>`:`<span>Playing as guest · heroes saved on this device</span><button data-acct="in">Log in or sign up</button>`}
+$('acctbar').addEventListener('click',e=>{const b=e.target.closest('[data-acct]');if(!b)return;if(b.dataset.acct==='out')logOut();else toAuth()});
+$('aLogin').onclick=()=>doAuth('login');$('aReg').onclick=()=>doAuth('register');
+$('apass').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth('login')});
+$('aGuest').onclick=()=>{localStorage.setItem(GUESTK,'1');setAcct(null);toServers()};
 if(window.claude&&window.claude.hot)window.claude.hot.snapshot(()=>({saves:mem.saves,srv:state==='game'&&SRV?SRV.id:null}));
 
 /* ================= SCREENS ================= */
-function show(id){for(const s of['sTitle','sServer','sCreate'])$(s).hidden=s!==id;$('hud').hidden=id!==null;}
-function toServers(){netLeave();state='server';show('sServer');$('hud').hidden=true;$('death').hidden=true;renderServers()}
+function show(id){for(const s of['sTitle','sAuth','sServer','sCreate'])$(s).hidden=s!==id;$('hud').hidden=id!==null;}
+function toServers(){if(state==='game')saveNow(true);netLeave();state='server';show('sServer');$('hud').hidden=true;$('death').hidden=true;renderServers();renderAcctBar()}
 function liveTxt(id){if(!NET.lobby)return'';if(ownNet()&&!window.efNet.online())return'Connecting…';const n=NET.srvCounts[id]||0;return n?n+(n===1?' player':' players')+' online':'Nobody online yet'}
 function updateServerCounts(){document.querySelectorAll('[data-live]').forEach(e=>{const t=liveTxt(e.dataset.live);e.textContent=t;e.style.color=(NET.srvCounts[e.dataset.live]||0)?'#78e8a2':'var(--mut)'})}
 function renderServers(){$('slist').innerHTML=SERVERS.map(s=>{const sv=loadSave(s.id);
@@ -1140,7 +1200,7 @@ function startGame(sv,isNew){S=sv;S.opts=S.opts||{snd:1,mus:1};
  chat('cs','System','Welcome to '+SRV.n+', '+S.name+'!'+(isNew?' Head east to Whisperfield to begin your journey. Talk to Pell the guide for tips.':''));
  if(isNew)L.npcs.find(n=>n.role==='guide').say={text:'Over here, new hero!',t:6};
  netJoin(SRV.id)}
-$('bStart').onclick=()=>{ensureAudio();toServers()};
+$('bStart').onclick=()=>{ensureAudio();if(EF&&!ACCT&&!localStorage.getItem(GUESTK))toAuth();else{toServers();syncAcct()}};
 
 /* ================= TITLE / PREVIEW RENDER ================= */
 const tSeed=mulberry(7),mts=[0,1,2].map(l=>Array.from({length:40},()=>tSeed())),embers=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),s:rr(.5,2)}));

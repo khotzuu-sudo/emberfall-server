@@ -36,6 +36,8 @@ input{font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.4);bor
 #menu{position:absolute;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 146px);display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 140px);pointer-events:auto}
 #menu button{background:var(--pn);font-size:13px;padding:0 11px}
 #menu button.alert{border-color:var(--gold);color:var(--gold);animation:pulse .8s infinite alternate}
+#track{position:absolute;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 170px);max-width:46vw;background:var(--pn);border:1px solid var(--ed);border-radius:10px;padding:4px 8px;font-size:11px;font-weight:700;pointer-events:none}
+#track p{margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#track p.ok{color:#78e8a2}
 #chat{position:absolute;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(380px,calc(100vw - 205px));pointer-events:auto}
 #chatlog{background:rgba(8,14,18,.58);border-radius:12px;padding:6px 9px;font-size:12px;line-height:1.35;height:88px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer}
 #chatlog p{margin:0;overflow-wrap:anywhere}
@@ -77,6 +79,7 @@ input{font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.4);bor
 .box{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 12px;margin:8px 0}
 .stat{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--ed)}
 .stat small{display:block}
+.stat.w{grid-template-columns:minmax(0,1fr) auto}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin:10px 0}
 .kv div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px 10px}.kv small{display:block;font-size:11px}.kv b{font-size:16px}
 .skl{padding:8px 0;border-bottom:1px solid var(--ed)}.skl.off{opacity:.5}
@@ -135,8 +138,9 @@ h4{margin:12px 0 4px;font-size:15px}
     <div class="bar t jp"><i id="jpb"></i><span id="jpt"></span></div>
   </div>
   <div id="mmbox"><canvas id="mm" width="200" height="200"></canvas><div id="zname"></div><div id="crowns"></div><div id="online"></div></div>
+  <div id="track" hidden></div>
   <div id="menu">
-    <button data-p="bag">Bag</button><button data-p="char" id="mChar">Hero</button><button data-p="party">Party</button><button data-p="map">Map</button><button data-p="opts">Menu</button>
+    <button data-p="bag">Bag</button><button data-p="char" id="mChar">Hero</button><button data-p="quests" id="mQuest">Quests</button><button data-p="party">Party</button><button data-p="map">Map</button><button data-p="opts">Menu</button>
   </div>
   <div id="chat"><div id="chatlog" title="Open chat"></div><form id="chatf"><input id="chatin" maxlength="80" placeholder="Say something" autocomplete="off"><button type="submit">Send</button><button type="button" id="chatx">Hide</button></form></div>
   <div id="skills">
@@ -384,10 +388,21 @@ const GEAR={
  r_sun:{n:'Sunstone Band',t:'acc',st:{mig:2,agi:2,int:2,vit:2,dex:2},price:4800,c:'#ffb347',boss:1},
  r_ember:{n:'Ember Talisman',t:'acc',atk:15,matk:15,crit:5,price:7000,c:'#ff5a2a',boss:1}};
 Object.assign(ITEMS,GEAR);
+/* quest and hunter rewards (not sold in shops) */
+Object.assign(ITEMS,{
+ r_dew:{n:'Dewdrop Ring',t:'acc',st:{int:2},sp:30,price:600,c:'#4fc3c9',quest:1},
+ f_furboots:{n:'Fur Boots',t:'feet',def:2,hp:40,spd:6,price:500,c:'#c9a27a',quest:1},
+ h_bandana:{n:'Wanderer Bandana',t:'head',def:1,spd:4,st:{agi:2},price:900,vis:'bandana',c:'#3f6fb5',quest:1},
+ sh_shell:{n:'Shellguard',t:'shield',def:7,hp:50,price:1500,vis:'round',c:'#b07a4f',quest:1},
+ r_moss:{n:'Glowmoss Charm',t:'acc',hp:90,sp:20,st:{vit:2},price:2400,c:'#5e8f3a',quest:1},
+ h_mask:{n:'Bone Mask',t:'head',def:5,st:{vit:3,mig:2},price:4000,vis:'mask',c:'#e8e2cf',quest:1},
+ h_hunter:{n:"Hunter's Cap",t:'head',def:2,crit:2,st:{dex:3},price:1500,vis:'hunter',c:'#5a7a3a',hunt:40},
+ f_stalker:{n:'Stalker Boots',t:'feet',def:3,spd:14,st:{agi:2},price:2500,c:'#4a3a2a',hunt:70},
+ r_tracker:{n:"Tracker's Charm",t:'acc',atk:8,crit:3,st:{dex:2},price:3500,c:'#c9a24a',hunt:110}});
 ITEMS.emberstone={n:'Emberstone',t:'etc',price:250,buy:700,keep:1,c:'#ff5a2a',d:'Bram the Smith needs one to upgrade gear past +4'};
 const SLOT={weapon:'w',armor:'a',head:'hd',shield:'sh',feet:'ft'};
 const EQSL=[['w','Weapon'],['a','Armor'],['hd','Head'],['sh','Off-hand'],['ft','Feet'],['ac1','Accessory'],['ac2','Accessory']];
-const HGV=['cap','ribbon','flower','horns','goggles','leaf','antler','wcrown','halo'],SVV=['round','kite','tome','quiver','claw','aegis'];
+const HGV=['cap','ribbon','flower','horns','goggles','leaf','antler','wcrown','halo','bandana','mask','hunter'],SVV=['round','kite','tome','quiver','claw','aegis'];
 const REFCH=[1,1,1,1,.8,.65,.5,.38,.27,.18];
 const refCost=it=>Math.round((80+(it.tier||1)*60)*Math.pow((it.ref||0)+1,1.5));
 function ensureItem(k){if(ITEMS[k])return ITEMS[k];const m=/^(.+)\+(\d+)$/.exec(k);if(!m||!ITEMS[m[1]]||ITEMS[m[1]].t==='use'||ITEMS[m[1]].t==='etc')return null;const b=ITEMS[m[1]],r=Math.min(10,+m[2]);const it={...b,base:m[1],ref:r,n:b.n+' +'+r};if(b.t==='weapon')it.atk=b.atk+r*(3+(b.tier||0)*2);else if(b.t!=='acc')it.def=(b.def||0)+r*(1+((b.tier||0)>>1));it.price=Math.round((b.price||0)*(1+r*.3));ITEMS[k]=it;return it}
@@ -398,7 +413,7 @@ const eqVis=k=>{const id=S&&S.eq[k];return id&&ITEMS[id]?ITEMS[id].vis||null:nul
 function itemDesc(it){if(it.t==='use')return it.hp?'Restores '+it.hp+' HP':it.sp?'Restores '+it.sp+' SP':it.d||'';if(it.t==='etc')return(it.d?it.d+' · ':'')+'Material · sells for '+it.price+'c';
  const p=[{weapon:'Weapon',armor:'Armor',head:'Headgear',shield:'Off-hand',feet:'Footgear',acc:'Accessory'}[it.t]];
  if(it.atk)p.push('ATK +'+it.atk);if(it.matk)p.push('MATK +'+it.matk);if(it.def)p.push('DEF +'+it.def);if(it.hp)p.push('HP +'+it.hp);if(it.sp)p.push('SP +'+it.sp);if(it.st)for(const k in it.st)p.push(STATN[k][0]+' +'+it.st[k]);if(it.crit)p.push('Crit +'+it.crit+'%');if(it.spd)p.push('Move +'+it.spd);
- if(it.wt)p.push(CLASSES[Object.keys(CLASSES).find(k=>CLASSES[k].weapon===it.wt)].n+' only');if(it.cls)p.push(it.cls.map(c=>CLASSES[c].n).join('/')+' only');if(it.boss)p.push('MVP drop');return p.join(' · ')}
+ if(it.wt)p.push(CLASSES[Object.keys(CLASSES).find(k=>CLASSES[k].weapon===it.wt)].n+' only');if(it.cls)p.push(it.cls.map(c=>CLASSES[c].n).join('/')+' only');if(it.boss)p.push('MVP drop');if(it.quest)p.push('Quest reward');if(it.hunt)p.push('Hunter reward');return p.join(' · ')}
 const fmtT=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- MVP bosses ---------- */
@@ -420,12 +435,9 @@ const SKIN=['#ffdcbf','#f1c29a','#c98f62','#8d5a3b'];
 const SERVERS=[
  {id:'aster',n:'Aster',reg:'Main server · busy towns',pop:1.35},
  {id:'brine',n:'Brine',reg:'Party server · meet up and group',pop:1},
- {id:'cinder',n:'Cinder',reg:'Quiet server · fewer simulated players',pop:.65},
+ {id:'cinder',n:'Cinder',reg:'Quiet server · room to hunt',pop:.65},
  {id:'dawn',n:'Dawn',reg:'Fresh start server',pop:1.15}
 ];
-const SYL1=['Kae','Ryn','Vel','Mor','Ash','Zeph','Lun','Thal','Bri','Cor','Syl','Dra','Ely','Fen','Ira','Jax','Nyx','Oro','Pip','Quil','Rho','Sef','Tav','Ula','Vex','Wren','Yor','Zan','Mira','Bo','Kit','Lio'];
-const SYL2=['ith','or','a','en','ix','ia','us','wyn','ra','el','o','iel','an','is','ette','ko','mi','rd','th','ze'];
-const VEND=['S> Tonics cheap','B> Dew Jelly','LF party Thornwood','S> Iron Mace','B> Ice Core','AFK fishing','LF cleric','S> Feathers 25c','Guild recruiting','WTB Glowmoss'];
 const NEED=lv=>Math.floor(18*Math.pow(lv,2.1)+20),JNEED=jl=>Math.floor(14*jl*jl+16);
 
 /* ================= STATE ================= */
@@ -570,14 +582,12 @@ const clsName=o=>o.adv?CLASSES[o.cls].adv:CLASSES[o.cls].n;
 /* ================= ZONE RUNTIME ================= */
 function enterZone(zi,px,py,quiet){
  const g=renderBg(zi);
- L={zi,d:genZone(zi),bg:g.bg,mini:g.mini,mobs:[],bots:[],drops:[],proj:[],fx:[],txt:[],tele:[],fields:[],resp:[],npcs:[],chatT:rr(2,5),botT:5,amb:[]};
+ L={zi,d:genZone(zi),bg:g.bg,mini:g.mini,mobs:[],drops:[],proj:[],fx:[],txt:[],tele:[],fields:[],resp:[],npcs:[],amb:[]};
  const Z=ZONES[zi];
  if(!free(px,py)){px=(ZS>>1)*TILE+16;py=(ZS>>1)*TILE+3*TILE+16}
  P.x=px;P.y=py;P.path=null;P.target=null;P.npc=null;
  if(Z.town)spawnNpcs();
  else{for(let i=0;i<22;i++)spawnMob();if(Z.boss&&(S.bt[Z.id]||0)<Date.now())spawnBoss()}
- const pf=SRV.pop,nb=simOn()?Math.round((Z.town?12:4)*pf+rnd()*2):0;for(let i=0;i<nb;i++)spawnBot();
- P.party=P.party.filter(b=>!b.gone);P.party.forEach((b,i)=>{b.x=P.x+(i-1)*24;b.y=P.y+20;if(!free(b.x,b.y)){b.x=P.x;b.y=P.y}b.tgt=null;b.path=null;L.bots.push(b)});
  for(let i=0;i<45;i++)L.amb.push({x:rnd()*W,y:rnd()*H,s:rr(.5,1.5),p:rnd()*9});
  if(!quiet)banner(Z.n,Z.town?'Town · safe zone':'Monsters Lv '+Z.lv[0]+'–'+Z.lv[1]);
  S.zone=zi;saveNow();
@@ -599,16 +609,15 @@ const NPCDEF=[
  {n:'Sister Wren',t:'Healer',role:'heal',dx:-6,dy:5,cls:'cleric',hair:'#e0b062'},
  {n:'Oskar',t:'Ferryman',role:'warp',dx:6,dy:5,cls:'arcanist',hair:'#3f6fb5'},
  {n:'Pell',t:'Guide',role:'guide',dx:0,dy:-7,cls:'ranger',hair:'#c8473a'},
- {n:'Bram',t:'Smith',role:'smith',dx:0,dy:7,cls:'warden',hair:'#5a3c22',hg:'goggles'}];
+ {n:'Bram',t:'Smith',role:'smith',dx:0,dy:7,cls:'warden',hair:'#5a3c22',hg:'goggles'},
+ {n:'Kael',t:'Huntmaster',role:'hunt',dx:-9,dy:0,cls:'ranger',hair:'#2b2024',hg:'hunter'},
+ {n:'Mira',t:'Quest Giver',role:'quest',dx:9,dy:0,cls:'cleric',hair:'#b06fd8',hg:'flower'}];
 function spawnNpcs(){const c=ZS>>1;L.npcs=NPCDEF.map(n=>({...n,npc:1,x:(c+n.dx)*TILE+16,y:(c+n.dy)*TILE+20,skin:SKIN[1],fx:n.dx>0?-1:1,anim:rnd()*9,lv:99}))}
-function botName(){let n=pick(SYL1)+pick(SYL2);const r=rnd();if(r<.1)n='xX'+n+'Xx';else if(r<.25)n+=ri(1,99);else if(r<.33)n=n.toLowerCase();else if(r<.38)n+='_'+pick(['Gg','Zz','Ro','Ok']);return n.slice(0,14)}
-function makeBot(lv){const cls=pick(Object.keys(CLASSES));const b={bot:1,name:botName(),cls,lv,adv:lv>=15&&rnd()<.85,hair:pick(HAIR),skin:pick(SKIN),hg:rnd()<.4?pick(HGV):null,x:0,y:0,fx:1,anim:rnd()*9,atkCd:rnd(),atkAnim:0,t:rr(1,4),life:rr(50,160),say:null,healCd:0};b.maxHp=60+lv*26;b.hp=b.maxHp;return b}
-function spawnBot(atEdge){const Z=ZONES[L.zi];const lv=Z.town?ri(1,38):clamp(ri(Z.lv[0]-2,Z.lv[1]+4),1,60);const b=makeBot(lv);const p=randFree(120);b.x=p.x;b.y=p.y;if(Z.town&&rnd()<.35)b.vend=pick(VEND);L.bots.push(b);if(atEdge)fxPuff(b.x,b.y,'#8fd3ff');return b}
 
 /* ================= COMBAT ================= */
 function calcDmg(m,mult,type,extra){const s=stats();let base=type==='m'?s.matk:s.atk;
  if(type!=='m'){const hit=clamp(.82+(s.hit-m.lv*1.5)/100,.55,.99);if(rnd()>hit)return{miss:1}}
- const crit=type!=='m'&&rnd()*100<s.crit;let v=base*mult*(extra||1)*rr(.88,1.12)*(1+S.jl*.004);
+ const crit=type!=='m'&&rnd()*100<s.crit;let v=base*mult*(extra||1)*rr(.88,1.12)*(1+S.jl*.004)*(m.kind?huntDmg(m):1);
  v=crit?v*1.45:v-m.def*(type==='m'?.3:.6);return{v:Math.max(1,Math.round(v)),crit}}
 function hitMob(m,r,src){if(!m||m.dead)return;if(r.miss){ftxt(m.x,m.y-28*m.s,'Miss','#c9d1d9');return}
  m.hp-=r.v;m.hf=.12;if(m.boss&&src){if(!m.dmgBy)m.dmgBy=new Map();m.dmgBy.set(src,(m.dmgBy.get(src)||0)+r.v)}if(src===P||src&&src.party)m.pd+=r.v;if(!m.aggro||rnd()<.25)m.aggro=src;m.leash=false;
@@ -616,7 +625,7 @@ function hitMob(m,r,src){if(!m||m.dead)return;if(r.miss){ftxt(m.x,m.y-28*m.s,'Mi
  if(src===P)sfx(r.crit?'crit':'hit');if(m.hp<=0)killMob(m,src)}
 function killMob(m,src){m.dead=true;m.dt=.5;m.aggro=null;if(P.target===m)P.target=null;
  let share=clamp(m.pd/m.maxHp,0,1);if(share>=.5)share=1;
- if(share>0){const rpz=realParty(true).length;let e=m.exp*share*(1+.1*(P.party.length+rpz));if(m.lv<S.lv-10)e*=.4;gainExp(Math.max(1,Math.round(e)),Math.max(1,Math.round(e*.7)));S.kills=(S.kills||0)+1;if(NET.pt&&rpz)NET.sxp+=Math.max(1,Math.round(e*.3))}
+ if(share>0){const rpz=realParty(true).length;let e=m.exp*share*(1+.1*rpz)*huntExp();if(m.lv<S.lv-10)e*=.4;gainExp(Math.max(1,Math.round(e)),Math.max(1,Math.round(e*.7)));S.kills=(S.kills||0)+1;onKill(m);if(NET.pt&&rpz)NET.sxp+=Math.max(1,Math.round(e*.3))}
  if(share>0||rnd()<.3){for(let k=0;k<(m.elite?3:1);k++)for(const[id,ch]of m.d.drops)if(rnd()<ch){let iid=id;if(id.startsWith('w_any'))iid='w_'+CLASSES[S.cls].weapon+id.slice(5);dropItem(iid,1,m.x,m.y)}
   if(rnd()<(m.elite?.1:.005))dropItem('emberstone',1,m.x,m.y);
   if(share>0){const cr=Math.round(m.lv*rr(2,5)*(m.boss?40:1));S.crowns+=cr;ftxt(m.x,m.y-46*m.s,'+'+cr+'c','#ffcf5a',.85)}}
@@ -631,10 +640,6 @@ function dmgPlayer(m,mult){if(P.dead)return;const s=stats();
  let v=m.atk*(mult||1)*rr(.85,1.15)-s.def*.6;if(P.guard>0)v*=.5;v=Math.max(1,Math.round(v));
  S.hp-=v;ftxt(P.x+rr(-6,6),P.y-40,v,'#ff6b6b',1.1);sfx('hurt');if(v>s.maxHp*.15)shake=Math.max(shake,4);
  if(S.hp<=0){S.hp=0;die()}}
-function dmgBot(b,m,mult){let v=Math.max(1,Math.round(m.atk*(mult||1)*rr(.85,1.15)-b.lv*.9));b.hp-=v;ftxt(b.x,b.y-40,v,'#ffb0b0',.75);if(b.hp<=0)botDown(b)}
-function botDown(b){b.gone=true;fxPuff(b.x,b.y-10,'#fff');L.bots=L.bots.filter(x=>x!==b);for(const m of L.mobs)if(m.aggro===b)m.aggro=null;
- if(b.party){P.party=P.party.filter(x=>x!==b);chat('cp','Party',b.name+' was knocked out and left the party.')}else if(rnd()<.4)chat('cl',b.name,pick(['ugh died lol','rip me','that hurt','brb respawning','lag killed me']));
- L.botT=Math.min(L.botT,rr(8,16))}
 function die(){P.dead=true;P.target=null;P.path=null;P.auto=false;S.exp=Math.max(0,S.exp-Math.floor(NEED(S.lv)*.01));$('death').hidden=false;saveNow()}
 function revive(){$('death').hidden=true;P.dead=false;const s=stats();S.hp=Math.round(s.maxHp*.5);S.sp=Math.round(s.maxSp*.5);const c=ZS>>1;enterZone(4,c*TILE+16,(c+3)*TILE+16)}
 function gainExp(e,je){S.exp+=e;S.jexp+=je;const s0=stats();
@@ -647,7 +652,7 @@ function shoot(src,t,mult,type,col,size,kind){L.proj.push({x:src.x,y:src.y-18,t,
 function aoeAround(c,rad,mult,type,col,o){o=o||{};fxRing(c.x,c.y-6,rad,col);for(const m of L.mobs)if(!m.dead&&dist(m,c)<=rad+10*m.s){hitMob(m,calcDmg(m,mult,type),P);if(o.stun&&!m.boss)m.stun=o.stun;if(o.slow)m.slow=o.slow}}
 function aoeAt(x,y,rad,mult,type,col){for(let i=0;i<18;i++)L.fx.push({k:'arrow',x:x+rr(-rad,rad)*.8,y:y+rr(-rad,rad)*.6,t:.35+rnd()*.2,m:.5,c:col});later(.35,()=>{fxRing(x,y,rad,col);for(const m of L.mobs)if(!m.dead&&Math.hypot(m.x-x,m.y-y)<=rad+8)hitMob(m,calcDmg(m,mult,type),P)})}
 function storm(t){const ox=t.x,oy=t.y;for(let i=0;i<5;i++)later(i*.18,()=>{const x=(t.dead?ox:t.x)+rr(-34,34),y=(t.dead?oy:t.y)+rr(-24,24);L.fx.push({k:'bolt',x,y,t:.25,m:.25});sfx('magic');for(const m of L.mobs)if(!m.dead&&Math.hypot(m.x-x,m.y-y)<72)hitMob(m,calcDmg(m,.95,'m'),P)})}
-function mend(){const s=stats(),v=Math.round(s.matk*2.6+S.lv*6);healP(v);for(const b of P.party)if(dist(b,P)<220){b.hp=Math.min(b.maxHp,b.hp+v);ftxt(b.x,b.y-40,'+'+v,'#78e8a2',.8)}}
+function mend(){const s=stats(),v=Math.round(s.matk*2.6+S.lv*6);healP(v)}
 function healP(v){const s=stats();S.hp=Math.min(s.maxHp,S.hp+v);ftxt(P.x,P.y-44,'+'+Math.round(v),'#78e8a2',1.1);P.healAnim=.8;sfx('heal')}
 function nearestMob(e,r,pref){let b=null,bd=r;for(const m of L.mobs){if(m.dead)continue;let d=dist(m,e);if(pref&&m.aggro===P)d*=.5;if(d<bd){bd=d;b=m}}return b}
 function playerAttack(t){const c=CLASSES[S.cls];P.atkAnim=.25;NET.ak++;if(c.range>60)shoot(P,t,1,c.main==='int'?'m':'r',c.proj,c.main==='int'?6:4);else hitMob(t,calcDmg(t,1,'p'),P);P.atkCd=stats().aspd/1000}
@@ -665,23 +670,19 @@ function update(dt){
  for(const m of L.mobs)updateMob(m,dt);
  L.mobs=L.mobs.filter(m=>!m.dead||(m.dt-=dt)>0);
  for(let i=L.resp.length-1;i>=0;i--)if((L.resp[i]-=dt)<=0){L.resp.splice(i,1);spawnMob()}
- for(const b of L.bots.slice())updateBot(b,dt);
  for(const n of L.npcs)n.anim+=dt;
  // projectiles
  for(const p of L.proj){const t=p.t;if(t.dead||t.gone){p.done=1;continue}const ty=t.y-12*t.s,d=Math.hypot(t.x-p.x,ty-p.y);if(d<10){p.done=1;if(p.src===P)hitMob(t,calcDmg(t,p.mult,p.type),P);else hitMob(t,{v:p.dmg},p.src);continue}const st=Math.min(d,p.spd*dt);p.x+=(t.x-p.x)/d*st;p.y+=(ty-p.y)/d*st;p.a=Math.atan2(ty-p.y,t.x-p.x)}
  L.proj=L.proj.filter(p=>!p.done);
  // telegraphs
- for(const k of L.tele){k.t-=dt;if(k.t<=0&&!k.done){k.done=1;fxRing(k.x,k.y,k.r,'#ff6a3d');shake=Math.max(shake,6);if(!P.dead&&Math.hypot(P.x-k.x,P.y-k.y)<k.r)dmgPlayer(k.m,1.8);for(const b of L.bots.slice())if(Math.hypot(b.x-k.x,b.y-k.y)<k.r)dmgBot(b,k.m,1.8)}}
+ for(const k of L.tele){k.t-=dt;if(k.t<=0&&!k.done){k.done=1;fxRing(k.x,k.y,k.r,'#ff6a3d');shake=Math.max(shake,6);if(!P.dead&&Math.hypot(P.x-k.x,P.y-k.y)<k.r)dmgPlayer(k.m,1.8)}}
  L.tele=L.tele.filter(k=>k.t>-.2);
- for(const f of L.fields){f.t-=dt;f.k-=dt;if(f.k<=0){f.k=1;const v=Math.round(stats().matk*1.2);if(Math.hypot(P.x-f.x,P.y-f.y)<f.r)healP(v*.8);for(const b of P.party)if(Math.hypot(b.x-f.x,b.y-f.y)<f.r)b.hp=Math.min(b.maxHp,b.hp+v);for(const m of L.mobs)if(!m.dead&&Math.hypot(m.x-f.x,m.y-f.y)<f.r)hitMob(m,{v:Math.round(v*(m.d.undead?2:1))},P)}}
+ for(const f of L.fields){f.t-=dt;f.k-=dt;if(f.k<=0){f.k=1;const v=Math.round(stats().matk*1.2);if(Math.hypot(P.x-f.x,P.y-f.y)<f.r)healP(v*.8);for(const m of L.mobs)if(!m.dead&&Math.hypot(m.x-f.x,m.y-f.y)<f.r)hitMob(m,{v:Math.round(v*(m.d.undead?2:1))},P)}}
  L.fields=L.fields.filter(f=>f.t>0);
  for(const f of L.fx){f.t-=dt;if(f.k==='spark'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=200*dt}}
  L.fx=L.fx.filter(f=>f.t>0);
  for(const t of L.txt){t.t-=dt*.9;t.y-=26*dt}L.txt=L.txt.filter(t=>t.t>0);
  for(const d of L.drops)d.t-=dt;L.drops=L.drops.filter(d=>d.t>0);
- // bots churn & chatter
- if(simOn()){L.botT-=dt;const target=Math.round((Z.town?12:4)*SRV.pop);if(L.botT<=0){L.botT=rr(10,25);if(L.bots.filter(b=>!b.party).length<target)spawnBot(true)}
-  L.chatT-=dt;if(L.chatT<=0){L.chatT=rr(6,14)/SRV.pop;ambientChat()}}
  updateRemotes(dt);netSend();
  if(Z.boss&&!L.mobs.some(m=>m.boss&&!m.dead)&&(S.bt[Z.id]||0)<Date.now()&&!L.bossPending){L.bossPending=1;later(2,()=>{L.bossPending=0;spawnBoss()})}
  music(dt);
@@ -710,7 +711,7 @@ function updatePlayer(dt,s){
  if(P.auto&&S.hp<s.maxHp*.35&&P.potCd<=0)useBestPot('hp');
  if(P.auto&&S.hp<s.maxHp*.6&&S.cls==='cleric'&&canSkill(1))useSkill(1);
  // pickup
- for(const d of L.drops)if(Math.hypot(d.x-P.x,d.y-P.y)<28){d.t=0;if(d.id==='crowns'){S.crowns+=d.n;ftxt(P.x,P.y-50,'+'+d.n+'c','#ffcf5a',.8)}else{addItem(d.id,d.n);chat('cs','Loot','Picked up '+ITEMS[d.id].n+(d.n>1?' x'+d.n:''))}sfx('pick')}
+ for(const d of L.drops)if(Math.hypot(d.x-P.x,d.y-P.y)<28){d.t=0;if(d.id==='crowns'){S.crowns+=d.n;ftxt(P.x,P.y-50,'+'+d.n+'c','#ffcf5a',.8)}else{addItem(d.id,d.n);chat('cs','Loot','Picked up '+ITEMS[d.id].n+(d.n>1?' x'+d.n:''));qCheck()}sfx('pick')}
  // zone edges
  const [zx,zy]=zxy(L.zi);let nz=-1,nx=P.x,ny=P.y;
  if(P.x<10){nz=zid(zx-1,zy);nx=MAPW-34}else if(P.x>MAPW-10){nz=zid(zx+1,zy);nx=34}else if(P.y<12){nz=zid(zx,zy-1);ny=MAPW-36}else if(P.y>MAPW-8){nz=zid(zx,zy+1);ny=38}
@@ -722,51 +723,23 @@ function updateMob(m,dt){
  m.slow-=dt;const spd=m.spd*(m.slow>0?.45:1);m.atkCd-=dt;m.atkAnim=(m.atkAnim||0)-dt;
  const a=m.aggro;
  if(a&&(a.gone||a.dead||(a===P&&(P.dead||ZONES[L.zi].town))||Math.hypot(m.x-m.home.x,m.y-m.home.y)>560)){m.aggro=null;m.leash=true}
- if(!m.aggro&&m.d.agg&&!m.leash){const rad=m.boss?220:150;if(!P.dead&&dist(P,m)<rad)m.aggro=P;else for(const b of L.bots)if(dist(b,m)<rad*.8){m.aggro=b;break}}
+ if(!m.aggro&&m.d.agg&&!m.leash){const rad=m.boss?220:150;if(!P.dead&&dist(P,m)<rad)m.aggro=P}
  if(m.leash){m.hp=Math.min(m.maxHp,m.hp+m.maxHp*.2*dt);m.pd*=.98;if(steerTo(m,m.home.x,m.home.y,dt,spd*1.3,12))m.leash=false}
  else if(m.aggro){const t=m.aggro,rg=(m.boss?50:24)+6*m.s,d=dist(m,t);
-  if(d>rg)steerTo(m,t.x,t.y,dt,spd,rg-3);else{m.moving=false;m.fx=t.x>m.x?1:-1;if(m.atkCd<=0){m.atkCd=m.aspd;m.atkAnim=.25;if(t===P)dmgPlayer(m);else dmgBot(t,m)}}
+  if(d>rg)steerTo(m,t.x,t.y,dt,spd,rg-3);else{m.moving=false;m.fx=t.x>m.x?1:-1;if(m.atkCd<=0){m.atkCd=m.aspd;m.atkAnim=.25;if(t===P)dmgPlayer(m);else m.aggro=null}}
   if(m.boss){m.skT-=dt;if(m.skT<=0){m.skT=m.enr?rr(3,4.5):rr(4,6);L.tele.push({x:t.x,y:t.y,r:60+m.s*14,t:1.3,m:m,mx:1.3});const ln=pick(m.d.lines||['!!']);m.say={text:ln,t:1.6};if(rnd()<.3)chat('ca',m.d.n,ln)}
    const f=m.hp/m.maxHp;if(f<.66&&!m.p1){m.p1=1;summon(m)}if(f<.33&&!m.p2){m.p2=1;summon(m)}if(f<.3&&!m.enr){m.enr=1;m.aspd*=.65;m.spd*=1.2;m.say={text:'ENRAGED!',t:2};chat('ca',m.d.n,'Enough! Feel my wrath!')}}}
  else{m.wt-=dt;if(m.wt<=0){m.wt=rr(2,6);if(rnd()<.6){const p={x:m.home.x+rr(-110,110),y:m.home.y+rr(-110,110)};m.wp=free(p.x,p.y)?p:null}else m.wp=null}
   if(m.wp){if(steerTo(m,m.wp.x,m.wp.y,dt,spd*.45,4)||m.stuck>1)m.wp=null}else m.moving=false}
  if(m.say&&(m.say.t-=dt)<=0)m.say=null;
 }
-function updateBot(b,dt){
- b.anim+=dt;b.atkCd-=dt;b.atkAnim-=dt;b.healCd-=dt;if(b.say&&(b.say.t-=dt)<=0)b.say=null;
- const Z=ZONES[L.zi],c=CLASSES[b.cls],spd=100+b.lv*.4;b.moving=false;
- b.hp=Math.min(b.maxHp,b.hp+b.maxHp*.01*dt);
- if(b.party){
-  if(dist(b,P)>520){b.x=P.x+rr(-20,20);b.y=P.y+16;if(!free(b.x,b.y)){b.x=P.x;b.y=P.y}fxPuff(b.x,b.y,'#8fd3ff')}
-  if(b.cls==='cleric'&&b.healCd<=0&&!P.dead){const s=stats();if(S.hp<s.maxHp*.6&&dist(b,P)<240){b.healCd=4;b.atkAnim=.25;healP(20+b.lv*7);b.say={text:'Heal!',t:1.2}}}
-  let t=P.target&&!P.target.dead?P.target:null;if(!t)for(const m of L.mobs)if(!m.dead&&(m.aggro===P||m.aggro===b)&&dist(m,P)<300){t=m;break}
-  if(t&&!ZONES[L.zi].town){botFight(b,t,dt,spd,c)}else{b.tgt=null;const i=P.party.indexOf(b),ox=(i-1)*26,oy=26;steerTo(b,P.x+ox,P.y+oy,dt,spd*(dist(b,P)>120?1.4:1),14)}
-  return}
- if(Z.town){if(b.vend)return;b.t-=dt;if(b.t<=0){b.t=rr(3,9);b.wp=rnd()<.6?randFree(0):null;if(b.wp&&Math.hypot(b.wp.x-(ZS>>1)*TILE,b.wp.y-(ZS>>1)*TILE)>15*TILE)b.wp=null}if(b.wp&&steerTo(b,b.wp.x,b.wp.y,dt,spd*.7,6))b.wp=null}
- else{
-  b.life-=dt;if(b.life<=0&&!b.tgt){fxPuff(b.x,b.y-10,'#8fd3ff');b.gone=true;L.bots=L.bots.filter(x=>x!==b);return}
-  if(b.tgt&&(b.tgt.dead))b.tgt=null;
-  if(!b.tgt){b.t-=dt;if(b.t<=0){b.t=rr(.8,2);let best=null,bd=280;for(const m of L.mobs){if(m.dead||m.boss&&b.lv<m.lv-6)continue;const d=dist(m,b);if(d<bd&&!(P.target===m)){bd=d;best=m}}b.tgt=best;if(!best&&rnd()<.5)b.wp=randFree(0)}if(b.wp&&steerTo(b,b.wp.x,b.wp.y,dt,spd*.8,6))b.wp=null}
-  else botFight(b,b.tgt,dt,spd,c)}
-}
-function botFight(b,t,dt,spd,c){b.tgt=t;const rg=c.range+8*t.s,d=dist(b,t);
- if(d>rg)steerTo(b,t.x,t.y,dt,spd,rg-6);else{b.fx=t.x>b.x?1:-1;if(b.atkCd<=0){b.atkCd=rr(.9,1.3);b.atkAnim=.25;const dmg=Math.max(1,Math.round((10+b.lv*3.8)*rr(.85,1.15)*(b.adv?1.2:1)*(b.party?1:.8)-t.def*.5));
-  if(c.range>60)L.proj.push({x:b.x,y:b.y-18,t,dmg,src:b,col:c.proj,size:c.main==='int'?5:3,spd:420});else hitMob(t,{v:dmg},b)}}}
 
 /* ================= CHAT ================= */
 const chatEl=$('chatlog'),chatLines=[];
 function chat(cls,who,text){chatLines.push({cls,who,text});if(chatLines.length>80)chatLines.shift();const p=document.createElement('p');p.className=cls;p.textContent=(who?who+': ':'')+text;chatEl.appendChild(p);while(chatEl.children.length>80)chatEl.firstChild.remove();chatEl.scrollTop=chatEl.scrollHeight}
-function ambientChat(){const Z=ZONES[L.zi],zn=pick(ZONES).n,mb=MOB[pick(Object.keys(MOB))].n,it=ITEMS[pick(['jelly','tusk','ether','tonic','icecore','moss','w_mace1','a2'])].n;
- const g=[`LF party ${zn}`,`selling ${it}, pm me`,`where do ${mb}s spawn?`,`WTB ${it}`,`${zn} is packed rn`,'lol','finally got my job change!!',`how do i get to ${zn}?`,'need a cleric for Old Barrow','buying Dew Jelly 4c each','brb','anyone else lagging?','gg everyone','first time on this server, hi all',`just hit lv ${ri(10,60)}`,'guild Lantern Watch recruiting, all levels','Ember Wyrm timer anyone?','tip: Auto button uses tonics for you','o/'];
- const local=L.bots.filter(b=>!b.party&&!b.vend);
- if(local.length&&rnd()<.4){const b=pick(local);const txt=pick(Z.town?['hi','selling stuff by the fountain','anyone want to party?','afk','nice outfit lol','where is the job master?']:['this spawn is good','kill steal much? jk','need tonics...','almost level up','careful, aggressive mobs here','nice hit!']);b.say={text:txt,t:4};chat('cl',b.name,txt)}
- else chat('cg','['+SRV.n+'] '+botName(),pick(g))}
-function playerSay(txt){txt=txt.trim().replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').slice(0,80);if(!txt)return;P.say={text:txt,t:4};chat('cme',S.name,txt);NET.ch={i:++NET.chatI,t:txt};netSend(true);if(!simOn())return;
- const near=L.bots.filter(b=>dist(b,P)<300);if(near.length&&rnd()<.75){const b=pick(near);const q=txt.includes('?'),hi=/\b(hi|hey|hello|yo|sup)\b/i.test(txt),pt=/party|pt/i.test(txt);
-  later(rr(1.2,2.8),()=>{if(b.gone)return;const r=hi?pick(['hi!','hey o/','yo','hello!']):pt?pick(['tap me to invite :)','sure, invite me','full sorry']):q?pick(['not sure, ask Pell the guide','check the Map','east of town i think','dunno lol']):pick(['lol','nice','same','haha','true','ok']);b.say={text:r,t:4};chat('cl',b.name,r)})}}
+function playerSay(txt){txt=txt.trim().replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').slice(0,80);if(!txt)return;P.say={text:txt,t:4};chat('cme',S.name,txt);NET.ch={i:++NET.chatI,t:txt};netSend(true)}
 
 /* ================= NETWORK (live players via the room capability) ================= */
-const simOn=()=>!S||!S.opts||S.opts.sim!==0;
 const isHex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const cleanTxt=v=>String(v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').slice(0,80);
 function realParty(sameZone){const a=[];for(const r of NET.peers.values())if(r.party&&(!sameZone||r.z===L.zi))a.push(r);return a}
@@ -863,7 +836,7 @@ function render(){
  // drops
  for(const d of L.drops){const by=Math.sin(T*4+d.b)*2;ell(g,d.x,d.y+2,6,2.5,'rgba(0,0,0,.25)');if(d.id==='crowns'){cir(g,d.x,d.y-4+by,4.5,'#ffcf5a');cir(g,d.x-1,d.y-5+by,1.6,'#fff3c4')}else{const it=ITEMS[d.id];g.save();g.translate(d.x,d.y-6+by);g.rotate(.3);g.fillStyle=it.c;rrect(g,-5,-5,10,10,3);g.fill();g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1;g.stroke();g.restore();if((it.t!=='use'&&it.t!=='etc')||it.price>1000||d.id==='emberstone'){g.fillStyle=`rgba(255,220,120,${.3+Math.sin(T*6)*.2})`;g.beginPath();g.arc(d.x,d.y-6+by,10,0,PI2);g.fill()}}}
  // entities sorted
- const ents=[...L.mobs,...L.bots,...L.npcs];if(!P.dead)ents.push(P);for(const r of NET.peers.values())if(r.z===L.zi&&!r.dead)ents.push(r);ents.sort((a,b)=>a.y-b.y);
+ const ents=[...L.mobs,...L.npcs];if(!P.dead)ents.push(P);for(const r of NET.peers.values())if(r.z===L.zi&&!r.dead)ents.push(r);ents.sort((a,b)=>a.y-b.y);
  for(const e of ents){if(e.x<x0-60||e.x>x1+60||e.y<y0-40||e.y>y1+90)continue;if(e.mob)drawMob(g,e);else drawPerson(g,e)}
  // projectiles
  for(const p of L.proj){if(p.kind==='hawk'){g.save();g.translate(p.x,p.y);g.rotate(p.a||0);g.fillStyle='#7a5a3a';g.beginPath();g.moveTo(8,0);g.lineTo(-6,-8);g.lineTo(-2,0);g.lineTo(-6,8);g.closePath();g.fill();g.restore()}
@@ -902,10 +875,10 @@ function drawPerson(g,e){
  if(isP&&P.guard>0){g.strokeStyle=`rgba(159,208,255,${.5+Math.sin(T*8)*.2})`;g.lineWidth=2;g.beginPath();g.ellipse(e.x,e.y-14,16,22,0,0,PI2);g.stroke()}
  if(isP&&P.healAnim>0)fxGlow(g,e.x,e.y-14,26,`rgba(120,232,162,${P.healAnim*.6})`);
  drawHero(g,e.x,e.y,o);
- if(e.npc){nameTag(g,e,e.n,'#ffe08a',e.y+12);g.font='700 9px Nunito,sans-serif';g.fillStyle='#e9edf0';g.fillText(e.t,e.x,e.y+22);const by=e.y-56+Math.sin(T*3)*2;cir(g,e.x,by,7,'#ffcf5a');g.fillStyle='#3a2a10';g.font='900 11px Nunito,sans-serif';g.fillText(e.role==='shop'?'$':e.role==='heal'?'+':e.role==='warp'?'~':e.role==='smith'?'^':'!',e.x,by+4)}
+ if(e.npc&&!isP){nameTag(g,e,e.n,'#ffe08a',e.y+12);g.font='700 9px Nunito,sans-serif';g.fillStyle='#e9edf0';g.fillText(e.t,e.x,e.y+22);const by=e.y-56+Math.sin(T*3)*2;cir(g,e.x,by,7,'#ffcf5a');g.fillStyle='#3a2a10';g.font='900 11px Nunito,sans-serif';g.fillText(e.role==='shop'?'$':e.role==='heal'?'+':e.role==='warp'?'~':e.role==='smith'?'^':e.role==='hunt'?(huntReady()?'?':'H'):e.role==='quest'?(questReady()?'?':'!'):'i',e.x,by+4)}
  else if(isP){nameTag(g,e,S.name,'#ffffff',e.y+12)}
- else{nameTag(g,e,e.name,e.party?'#78e8a2':e.remote?'#ffd66b':'#cfe6ff',e.y+12);if(e.remote){g.fillStyle='#ffd66b';g.beginPath();g.arc(e.x-g.measureText(e.name).width/2-6,e.y+9,2.5,0,PI2);g.fill()}if(e.party||e.hp<e.maxHp){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(e.x-12,e.y+15,24,3);g.fillStyle='#78e8a2';g.fillRect(e.x-12,e.y+15,24*Math.max(0,e.hp/e.maxHp),3)}
-  if(e.vend&&!e.say){g.font='800 9px Nunito,sans-serif';const w=g.measureText(e.vend).width+10;g.fillStyle='rgba(60,40,20,.9)';rrect(g,e.x-w/2,e.y-64,w,14,4);g.fill();g.strokeStyle='#ffcf5a';g.lineWidth=1;g.stroke();g.fillStyle='#ffe9b0';g.fillText(e.vend,e.x,e.y-54)}}
+ else{nameTag(g,e,e.name,e.party?'#78e8a2':e.remote?'#ffd66b':'#cfe6ff',e.y+12);if(e.remote){g.fillStyle='#ffd66b';g.beginPath();g.arc(e.x-g.measureText(e.name).width/2-6,e.y+9,2.5,0,PI2);g.fill()}if(e.party||e.hp<e.maxHp){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(e.x-12,e.y+15,24,3);g.fillStyle='#78e8a2';g.fillRect(e.x-12,e.y+15,24*Math.max(0,e.hp/e.maxHp),3)}}
+
  const say=isP?P.say:e.say;if(say)bubble(g,e.x,e.y-52,say.text);
 }
 function drawWeapon(g,k,adv){
@@ -922,7 +895,10 @@ function drawHG(g,k,b){const y=-b;switch(k){
  case'leaf':g.strokeStyle='#3f8f45';g.lineWidth=1.6;g.beginPath();g.moveTo(0,-35+y);g.lineTo(0,-40+y);g.stroke();g.fillStyle='#5ab04a';g.beginPath();g.ellipse(-5,-43+y,6,3,-.5,0,PI2);g.fill();g.beginPath();g.ellipse(5,-44+y,6,3,.5,0,PI2);g.fill();break;
  case'antler':g.strokeStyle='#bfe3ff';g.lineWidth=2;g.lineCap='round';g.beginPath();g.moveTo(-4,-34+y);g.lineTo(-9,-44+y);g.moveTo(-7,-40+y);g.lineTo(-12,-41+y);g.moveTo(4,-34+y);g.lineTo(9,-45+y);g.moveTo(7,-41+y);g.lineTo(12,-42+y);g.stroke();break;
  case'wcrown':g.fillStyle='#ff7a3d';g.beginPath();g.moveTo(-8,-32+y);g.lineTo(-8,-39+y);g.lineTo(-4,-35+y);g.lineTo(0,-42+y);g.lineTo(4,-35+y);g.lineTo(8,-39+y);g.lineTo(8,-32+y);g.closePath();g.fill();cir(g,0,-35+y,1.6,'#fff16a');break;
- case'halo':g.strokeStyle='#e8d9ff';g.lineWidth=2;g.shadowColor='#b48cff';g.shadowBlur=8;g.beginPath();g.ellipse(0,-42+y,8,2.6,0,0,PI2);g.stroke();g.shadowBlur=0;break}}
+ case'halo':g.strokeStyle='#e8d9ff';g.lineWidth=2;g.shadowColor='#b48cff';g.shadowBlur=8;g.beginPath();g.ellipse(0,-42+y,8,2.6,0,0,PI2);g.stroke();g.shadowBlur=0;break;
+ case'bandana':g.fillStyle='#3f6fb5';g.beginPath();g.arc(0,-29+y,8.2,Math.PI*1.05,Math.PI*1.95);g.lineTo(8,-31+y);g.lineTo(-8,-31+y);g.fill();g.fillRect(-8.4,-32+y,16.8,3);g.beginPath();g.moveTo(-8,-31+y);g.lineTo(-13,-28+y);g.lineTo(-11,-33+y);g.fill();break;
+ case'mask':g.fillStyle='#ece6d3';g.beginPath();g.ellipse(1.5,-26+y,6.4,6.8,0,0,PI2);g.fill();cir(g,-1,-27.5+y,1.5,'#2a2024');cir(g,4,-27.5+y,1.5,'#2a2024');g.fillStyle='#bdb59c';g.fillRect(-1,-22+y,5,1.4);break;
+ case'hunter':g.fillStyle='#5a7a3a';g.beginPath();g.arc(0,-29+y,8.4,Math.PI,0);g.fill();g.fillRect(-10,-30+y,20,2.6);g.strokeStyle='#e5484d';g.lineWidth=2;g.lineCap='round';g.beginPath();g.moveTo(5,-33+y);g.quadraticCurveTo(11,-40+y,15,-41+y);g.stroke();break}}
 function drawSV(g,k,b){const y=-13-b;
  if(k==='tome'){g.fillStyle='#4b3fb0';g.fillRect(-12,y-5,7,9);g.fillStyle='#ffcf5a';g.fillRect(-11,y-4,1.2,7);return}
  if(k==='quiver'){g.save();g.translate(-5,y-4);g.rotate(-.4);g.fillStyle='#7a5532';g.fillRect(-2,-8,4,14);g.fillStyle='#f3e3a0';g.fillRect(-1.5,-11,1,3);g.fillRect(.5,-11,1,3);g.restore();return}
@@ -999,13 +975,14 @@ function hud(){const s=stats();S.hp=Math.min(S.hp,s.maxHp);S.sp=Math.min(S.sp,s.
  const xn=NEED(S.lv),jn=JNEED(S.jl);setBar('xp',S.exp,xn,'Base '+(S.exp/xn*100).toFixed(1)+'%');setBar('jp',S.jexp,jn,S.jl>=(S.adv?50:40)?'Job max':'Job '+(S.jexp/jn*100).toFixed(1)+'%');
  SKILLS[S.cls].forEach((sk,i)=>{const b=skB[i];const lk=skillLocked(i);b.classList.toggle('lock',lk);b.classList.toggle('nosp',!lk&&S.sp<sk.sp);b.style.setProperty('--cd',P.cd[i]>0?(P.cd[i]/sk.cd).toFixed(3):0);const h=sk.n.replace(' ','<br>')+'<small>'+sk.sp+' SP</small>';if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}});
  const hp=(S.inv.tonic_s||0)+(S.inv.tonic||0)+(S.inv.tonic_l||0);$('bHp').querySelector('b').textContent=hp;$('bSp').querySelector('b').textContent=S.inv.ether||0;
- $('bAuto').classList.toggle('on',P.auto);$('mChar').classList.toggle('alert',S.pts>0);
+ $('bAuto').classList.toggle('on',P.auto);$('mChar').classList.toggle('alert',S.pts>0);$('mQuest').classList.toggle('alert',huntReady()||questReady());
+ {const th=trackHtml();const te=$('track');if(te.dataset.h!==th){te.innerHTML=th;te.dataset.h=th;te.hidden=!th}}
  $('zname').textContent=ZONES[L.zi].n;$('crowns').textContent=S.crowns.toLocaleString()+' crowns';
  const rn=NET.rm?NET.rm.peers().filter(p=>p.kind==='viewer').length:0;$('online').textContent=SRV.n+' · '+(netOn()?(Math.max(1,rn)+(rn===1?' player':' players')+' online'):'offline');
  drawMini()}
 const mm=$('mm'),mg=mm.getContext('2d');
 function drawMini(){mg.imageSmoothingEnabled=false;mg.drawImage(L.mini,0,0,200,200);const k=200/MAPW,dot=(e,c,r)=>{mg.fillStyle=c;mg.beginPath();mg.arc(e.x*k,e.y*k,r,0,PI2);mg.fill()};
- for(const m of L.mobs)if(!m.dead)dot(m,m.boss?'#ff3a1a':'#ff6b6b',m.boss?6:2.5);for(const b of L.bots)dot(b,b.party?'#78e8a2':'#9fd0ff',3);for(const n of L.npcs)dot(n,'#ffcf5a',4);for(const r of NET.peers.values())if(r.z===L.zi&&!r.dead)dot(r,r.party?'#78e8a2':'#ffd66b',4.5);
+ for(const m of L.mobs)if(!m.dead)dot(m,m.boss?'#ff3a1a':'#ff6b6b',m.boss?6:2.5);for(const n of L.npcs)dot(n,'#ffcf5a',4);for(const r of NET.peers.values())if(r.z===L.zi&&!r.dead)dot(r,r.party?'#78e8a2':'#ffd66b',4.5);
  mg.strokeStyle='#fff';mg.lineWidth=2;dot(P,'#fff',5);mg.stroke();
  const vw=W/SC,vh=H/SC;mg.strokeStyle='rgba(255,255,255,.5)';mg.lineWidth=1.5;mg.strokeRect((cam.x-vw/2)*k,(cam.y-vh/2)*k,vw*k,vh*k)}
 let bannerTO,toastTO;
@@ -1036,15 +1013,101 @@ function renderSheet(arg){const B=$('sheetB'),Tt=$('sheetT');let h='';const s=st
   h+=`<div class="kv"><div><small>Health</small><b>${s.maxHp}</b></div><div><small>SP</small><b>${s.maxSp}</b></div><div><small>Attack</small><b>${s.atk}</b></div><div><small>Magic</small><b>${s.matk}</b></div><div><small>Defense</small><b>${s.def}</b></div><div><small>Dodge</small><b>${Math.round(s.flee)}%</b></div><div><small>Crit</small><b>${s.crit.toFixed(1)}%</b></div><div><small>Attacks/s</small><b>${(1000/s.aspd).toFixed(2)}</b></div></div><h4>Skills</h4>`;
   h+=SKILLS[S.cls].map((sk,i)=>`<div class="skl${skillLocked(i)?' off':''}"><b>${sk.n}</b> <small>${sk.sp} SP · ${sk.cd}s</small><br><small>${sk.d}${skillLocked(i)?' · '+(sk.adv?'Requires '+CLASSES[S.cls].adv+' job':'Unlocks at job level '+sk.jl):''}</small></div>`).join('');
   h+=`<p class="mut" style="margin-top:10px">${S.adv?'You have advanced to '+CLASSES[S.cls].adv+'.':'Advance to '+CLASSES[S.cls].adv+' at base level 15 and job level 10 by visiting Master Aldric in Larkmere.'}</p>`}
- else if(sheetKind==='party'){Tt.textContent='Party';const rp=realParty();h=rp.map(r=>`<div class="stat"><div><b style="color:#ffd66b">${esc(r.name)}</b><small>Real player · Lv ${r.lv} ${esc(clsName(r))} · ${r.z===L.zi?'HP '+r.hp+'/'+r.maxHp:'in '+esc(ZONES[r.z].n)}</small></div><span></span><span></span></div>`).join('')+(NET.pt?'<button data-act="leavept" style="margin:6px 0">Leave player party</button>':'');h+=P.party.length?P.party.map((b,i)=>`<div class="stat"><div><b>${esc(b.name)}</b><small>Lv ${b.lv} ${clsName(b)} · HP ${Math.ceil(b.hp)}/${b.maxHp}</small></div><span></span><button data-act="kick" data-id="${i}">Leave</button></div>`).join(''):(rp.length?'':'<p class="mut">No party yet. Tap another adventurer in the world to invite them.</p>');h+=`<p class="mut">Real players have gold names. Party with them and each of you gets +10% exp per member in the zone, plus a share of each other's kills. Simulated adventurers (blue names, up to 3) follow you between zones and fight your target, and their Clerics heal you.</p>`}
+ else if(sheetKind==='party'){Tt.textContent='Party';const rp=realParty();h=rp.map(r=>`<div class="stat"><div><b style="color:#ffd66b">${esc(r.name)}</b><small>Real player · Lv ${r.lv} ${esc(clsName(r))} · ${r.z===L.zi?'HP '+r.hp+'/'+r.maxHp:'in '+esc(ZONES[r.z].n)}</small></div><span></span><span></span></div>`).join('')+(NET.pt?'<button data-act="leavept" style="margin:6px 0">Leave player party</button>':'');h+=(rp.length?'':'<p class="mut">No party yet. Tap another adventurer in the world to invite them.</p>');h+=`<p class="mut">Real players have gold names. Party with them and each of you gets +10% exp per member in the zone, plus a share of each other's kills.</p>`}
+ else if(sheetKind==='quests'){Tt.textContent='Quest Log';h=questLogHtml()}
  else if(sheetKind==='map'){Tt.textContent='World of Emberfall';const cols={snow:'#dfe9f0',forest:'#7fb26a',dark:'#8a83a3',marsh:'#97b48a',town:'#f2d58a',grass:'#a8d98a',sand:'#ecd49e',hills:'#c8cf8a',lava:'#d98a6a'};
   h='<div class="wmap">'+ZONES.map((z,i)=>`<div class="${i===L.zi?'here':''}" style="background:${cols[z.pal]}"><b>${z.n}</b>${z.town?'Town':'Lv '+z.lv[0]+'–'+z.lv[1]}${z.boss?'<br>Boss: '+MOB[z.boss].n:''}${i===L.zi?'<br>You are here':''}</div>`).join('')+'</div><p class="mut">Walk off the glowing edge of a zone to travel to the next one. Oskar the Ferryman in Larkmere can also carry you for a fee.</p>';
   h+='<h4>MVP bosses</h4><p class="mut">Each wild zone has a boss. The adventurer who deals the most damage is the MVP and wins bonus exp plus a guaranteed prize.</p>'+ZONES.filter(z=>z.boss).map(z=>{const d=MOB[z.boss],t=(S.bt[z.id]||0)-Date.now();return`<div class="stat"><div><b>${esc(d.n)}</b><small>Lv ${d.lv} · ${esc(z.n)} · prize: ${d.mvp.map(i=>esc(ITEMS[i].n)).join(' or ')}</small></div><span></span><b style="color:${t<=0?'#78e8a2':'var(--mut)'};white-space:nowrap">${t<=0?'Ready':fmtT(t)}</b></div>`}).join('')}
- else if(sheetKind==='opts'){Tt.textContent='Menu';h=`<div class="box"><b>${esc(SRV.n)}</b> <small>${esc(SRV.reg)} · ${netOn()?'connected live: real players on this server appear with gold names':ownNet()?'not connected to the game server yet':'offline: no live connection in this view'} · your hero saves on this device</small></div>${ownNet()?`<h4>Game server</h4><p class="mut">The official server is <b>emberonline.onrender.com</b>. Clear the box and tap Save to go back to it. Everyone who plays together must use the same address.</p><div class="row" style="flex-wrap:nowrap"><input id="srvaddr" value="${esc(window.efNet.server())}" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #ffffff33;background:#0003;color:inherit" autocomplete="off" spellcheck="false"><button data-act="srvaddr">Save</button></div>`:''}<div class="row"><button data-act="snd">Sound: ${S.opts.snd?'On':'Off'}</button><button data-act="mus">Music: ${S.opts.mus?'On':'Off'}</button><button data-act="sim">Simulated players: ${simOn()?'On':'Off'}</button></div><h4>How to play</h4><p class="mut">Tap the ground to walk. Tap a monster to fight it. Drag anywhere to steer like a joystick. Skills sit beside the Attack button; Auto hunts nearby monsters and drinks tonics for you. Keyboard: WASD to move, Space to attack, 1 2 3 for skills, Q and E for potions.</p>${EF?`<h4>Account</h4><div class="row" style="align-items:center"><small style="flex:1">${ACCT?'Logged in as <b>'+esc(ACCT.name)+'</b>: this hero is saved online.':'Playing as guest: this hero is saved on this device only. Log in or create an account to keep it online.'}</small><button data-act="acct">${ACCT?'Log out':'Log in or sign up'}</button></div>`:''}<div class="row" style="margin-top:12px"><button data-act="srv">Change server</button><button data-act="del">${delArm?'Tap again to delete for good':'Delete this hero'}</button></div>`}
+ else if(sheetKind==='opts'){Tt.textContent='Menu';h=`<div class="box"><b>${esc(SRV.n)}</b> <small>${esc(SRV.reg)} · ${netOn()?'connected live: real players on this server appear with gold names':ownNet()?'not connected to the game server yet':'offline: no live connection in this view'} · your hero saves on this device</small></div>${ownNet()?`<h4>Game server</h4><p class="mut">The official server is <b>emberonline.onrender.com</b>. Clear the box and tap Save to go back to it. Everyone who plays together must use the same address.</p><div class="row" style="flex-wrap:nowrap"><input id="srvaddr" value="${esc(window.efNet.server())}" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #ffffff33;background:#0003;color:inherit" autocomplete="off" spellcheck="false"><button data-act="srvaddr">Save</button></div>`:''}<div class="row"><button data-act="snd">Sound: ${S.opts.snd?'On':'Off'}</button><button data-act="mus">Music: ${S.opts.mus?'On':'Off'}</button></div><h4>How to play</h4><p class="mut">Tap the ground to walk. Tap a monster to fight it. Drag anywhere to steer like a joystick. Skills sit beside the Attack button; Auto hunts nearby monsters and drinks tonics for you. Keyboard: WASD to move, Space to attack, 1 2 3 for skills, Q and E for potions.</p>${EF?`<h4>Account</h4><div class="row" style="align-items:center"><small style="flex:1">${ACCT?'Logged in as <b>'+esc(ACCT.name)+'</b>: this hero is saved online.':'Playing as guest: this hero is saved on this device only. Log in or create an account to keep it online.'}</small><button data-act="acct">${ACCT?'Log out':'Log in or sign up'}</button></div>`:''}<div class="row" style="margin-top:12px"><button data-act="srv">Change server</button><button data-act="del">${delArm?'Tap again to delete for good':'Delete this hero'}</button></div>`}
  else if(sheetKind==='npc'){const n=arg||sheetNpc;sheetNpc=n;Tt.textContent=n.n;h=npcHtml(n)}
  B.innerHTML=h}
 let sheetNpc=null;
+/* ================= HUNTING ================= */
+const HRANKS=[['Novice',0],['Tracker',30],['Stalker',100],['Slayer',250],['Beastmaster',500],['Legend',1000]];
+const MASTERY=[50,200,500];
+const HSHOP=[['h_hunter',40],['f_stalker',70],['r_tracker',110],['emberstone',25],['tonic_l',3]];
+const huntRank=()=>{let r=0;HRANKS.forEach(([,p],i)=>{if((S.hunt.tot||0)>=p)r=i});return r};
+const mastery=k=>MASTERY.filter(n=>(S.hunt.log[k]||0)>=n).length;
+const huntDmg=m=>1+huntRank()*.02+mastery(m.kind)*.04;
+const huntExp=()=>1+huntRank()*.03;
+function huntTargets(){const lo=S.lv-8,hi=S.lv+5;let ks=Object.keys(MOB).filter(k=>!MOB[k].boss&&MOB[k].lv>=lo&&MOB[k].lv<=hi);
+ if(!ks.length)ks=Object.keys(MOB).filter(k=>!MOB[k].boss).sort((a,b)=>Math.abs(MOB[a].lv-S.lv)-Math.abs(MOB[b].lv-S.lv)).slice(0,3);return ks}
+function makeContract(kind){if(kind==='elite'){const n=ri(2,3),lv=S.lv;return{id:Math.random().toString(36).slice(2,8),m:'elite',n,k:0,exp:Math.round(NEED(lv)*.3*n/2),c:lv*90*n,p:6+n*2}}
+ const d=MOB[kind],n=5*ri(3,7);return{id:Math.random().toString(36).slice(2,8),m:kind,n,k:0,exp:Math.round(NEED(Math.max(S.lv,d.lv))*(.12+n*.007)),c:Math.round(d.lv*n*1.6+40),p:Math.max(2,Math.round(n/5+d.lv/6))}}
+function huntBoard(force){const H=S.hunt;if(!force&&H.board&&H.board.length&&Date.now()<H.bt)return H.board;
+ const ks=huntTargets(),b=[];const pool=ks.slice();while(b.length<3&&pool.length){const k=pool.splice(ri(0,pool.length-1),1)[0];b.push(makeContract(k))}
+ while(b.length<3)b.push(makeContract(pick(ks)));if(S.lv>=8)b.push(makeContract('elite'));H.board=b;H.bt=Date.now()+10*60*1000;return b}
+const huntName=c=>c.m==='elite'?'Elite monsters (any zone)':MOB[c.m].n;
+const huntZone=k=>{const z=ZONES.find(z=>z.mobs&&z.mobs.includes(k));return z?z.n:''};
+const huntReady=()=>!!(S&&S.hunt&&S.hunt.active.some(c=>c.k>=c.n));
+
+/* ================= ITEM QUESTS ================= */
+const QUESTS=[
+ {id:'q_jelly',n:'Sticky Situation',lv:1,d:'Mira needs Dew Jelly to seal her jam jars before market day.',need:[['jelly',10]],rw:{items:[['r_dew',1]],exp:120,c:100}},
+ {id:'q_fur',n:'Warm Paws',lv:3,d:'Winter is coming, and the children of Larkmere need mittens.',need:[['fur',12]],rw:{items:[['f_furboots',1]],exp:300,c:150}},
+ {id:'q_sprout',n:'Garden Pests',lv:5,d:'Sproutlings are raiding the town gardens. Drive them off and bring their leaves as proof.',kill:[['sproutling',15]],need:[['leaf',8]],rw:{items:[['h_bandana',1]],exp:700,c:250}},
+ {id:'q_slime',n:'Swamp Samples',lv:8,d:'Sister Wren brews her tonics from Saltmarsh slime.',need:[['slime',15]],rw:{items:[['tonic',8],['ether',3]],exp:1400,c:300}},
+ {id:'q_shell',n:'Shell Game',lv:10,d:'Bram wants crab shells and glowmoss to rivet a sturdy shield.',need:[['shell',12],['moss',6]],rw:{items:[['sh_shell',1]],exp:2200,c:400}},
+ {id:'q_tusk',n:'Steel for a Hunter',lv:12,prev:'q_shell',d:'Bram will forge you a proper weapon from tusk and shell, for his usual fee.',need:[['tusk',10],['shell',10]],cost:1000,rw:{items:[['w_any2',1]],exp:3500,c:0}},
+ {id:'q_glow',n:'Glow in the Dark',lv:15,d:'Mira wants a lantern charm that never goes out.',need:[['moss',15],['dust',10]],rw:{items:[['r_moss',1]],exp:5500,c:600}},
+ {id:'q_desert',n:'Desert Armor',lv:18,d:'Hollis has a buyer for chitin plate, and you get the first suit.',need:[['chitin',15],['stinger',10]],cost:2000,rw:{items:[['a3',1]],exp:8000,c:0}},
+ {id:'q_bone',n:'Bone Collector',lv:22,d:'Something stirs in Old Barrow. Thin the dead and bring proof.',kill:[['bonewalker',20]],need:[['bone',15]],rw:{items:[['h_mask',1]],exp:14000,c:1200}},
+ {id:'q_ice',n:'Heart of Ice',lv:26,prev:'q_tusk',d:'Bram can temper a finer blade in living ice.',need:[['icecore',10],['pelt',10],['emberstone',1]],rw:{items:[['w_any3',1]],exp:22000,c:0}},
+ {id:'q_wyrm',n:"Wyrmslayer's Oath",lv:30,prev:'q_ice',d:'Forge a legendary weapon from the heart of the Ember Wyrm.',need:[['wyrmheart',1],['magma',15],['horn',15]],rw:{items:[['w_any4',1]],exp:40000,c:3000}}];
+const QBY=Object.fromEntries(QUESTS.map(q=>[q.id,q]));
+const rwId=id=>id.startsWith('w_any')?'w_'+CLASSES[S.cls].weapon+id.slice(5):id;
+const freeCount=id=>Math.max(0,(S.inv[id]||0)-wornCount(id));
+const qAvail=q=>!S.q.done[q.id]&&!S.q.active[q.id]&&(!q.prev||S.q.done[q.prev]);
+function qProg(q){const a=S.q.active[q.id]||{};const parts=[];
+ for(const[k,n]of q.kill||[])parts.push({t:MOB[k].n+' defeated',have:Math.min(n,a[k]||0),n});
+ for(const[id,n]of q.need||[])parts.push({t:ITEMS[id].n,have:Math.min(n,freeCount(id)),n});
+ if(q.cost)parts.push({t:'Crowns',have:Math.min(q.cost,S.crowns),n:q.cost,c:1});return parts}
+const qDone=q=>qProg(q).every(p=>p.have>=p.n);
+const questReady=()=>!!(S&&S.q&&Object.keys(S.q.active).some(id=>QBY[id]&&qDone(QBY[id])));
+const rwText=q=>[...q.rw.items.map(([id,n])=>ITEMS[rwId(id)].n+(n>1?' x'+n:'')),q.rw.exp?q.rw.exp.toLocaleString()+' exp':'',q.rw.c?q.rw.c.toLocaleString()+'c':''].filter(Boolean).join(' · ');
+
+/* kills count toward hunting contracts, the monster log and quest kill goals */
+function onKill(m){const H=S.hunt;H.log[m.kind]=(H.log[m.kind]||0)+1;const lc=H.log[m.kind];
+ if(MASTERY.includes(lc)){toast(m.d.n+' mastery '+mastery(m.kind)+': +'+mastery(m.kind)*4+'% damage to them');chat('cs','Hunt','Monster log: '+lc+' '+m.d.n+' defeated. Mastery rank '+mastery(m.kind)+'!')}
+ for(const c of H.active)if(c.k<c.n&&(c.m===m.kind||(c.m==='elite'&&m.elite))){c.k++;if(c.k>=c.n){banner('Hunt complete!',huntName(c)+' · report to Kael in Larkmere');sfx('lvl');chat('cs','Hunt','Contract complete: '+huntName(c)+'. Report to Kael.')}}
+ for(const id in S.q.active){const q=QBY[id];if(!q||!q.kill)continue;const a=S.q.active[id];for(const[k,n]of q.kill)if(k===m.kind&&(a[k]||0)<n){a[k]=(a[k]||0)+1;if(a[k]>=n)chat('cs','Quest',q.n+': '+m.d.n+' goal done.')}}
+ qCheck()}
+let qNote={};
+function qCheck(){for(const id in S.q.active){const q=QBY[id];if(!q)continue;const d=qDone(q);if(d&&!qNote[id]){qNote[id]=1;toast(q.n+' is ready! Return to Mira.');chat('cs','Quest',q.n+' is ready to turn in to Mira in Larkmere.')}else if(!d)qNote[id]=0}}
+
+function huntHtml(){huntBoard();const H=S.hunt,r=huntRank(),nx=HRANKS[r+1];let h=`<p>"Every beast in Emberfall has a price on its head. Take a contract, bring me proof."</p>
+ <div class="box"><b>${HRANKS[r][0]}</b> <small>Hunter Rank ${r} · ${H.pts} points to spend · ${H.tot} earned${nx?' · '+(nx[1]-H.tot)+' more for '+nx[0]:''} · +${r*2}% damage, +${r*3}% exp from kills</small></div>
+ <div class="tabs"><button class="${huntTab==='board'?'on':''}" data-act="htab" data-id="board">Contracts</button><button class="${huntTab==='shop'?'on':''}" data-act="htab" data-id="shop">Rewards</button><button class="${huntTab==='log'?'on':''}" data-act="htab" data-id="log">Monster Log</button></div>`;
+ if(huntTab==='board'){
+  h+=H.active.length?'<h4>Your contracts</h4>'+H.active.map(c=>`<div class="stat w"><div><b>${esc(huntName(c))}</b><small>${c.k}/${c.n} · ${c.m==='elite'?'any wild zone':esc(huntZone(c.m))} · ${c.exp.toLocaleString()} exp · ${c.c.toLocaleString()}c · ${c.p} pts</small></div>${c.k>=c.n?`<button class="cta" data-act="hturn" data-id="${c.id}">Turn in</button>`:`<button data-act="hdrop" data-id="${c.id}">Drop</button>`}</div>`).join(''):'';
+  h+=`<h4>Contract board <small style="font-weight:600;color:var(--mut)">· new board in ${fmtT(H.bt-Date.now())}</small></h4>`;
+  h+=huntBoard().map(c=>`<div class="stat w"><div><b>Hunt ${c.n} ${esc(huntName(c))}</b><small>${c.m==='elite'?'Purple-glowing monsters':'Lv '+MOB[c.m].lv+' · '+esc(huntZone(c.m))} · ${c.exp.toLocaleString()} exp · ${c.c.toLocaleString()}c · ${c.p} pts</small></div><button data-act="htake" data-id="${c.id}" ${H.active.length>=3?'disabled':''}>Take</button></div>`).join('');
+  h+=`<p class="mut">Up to 3 contracts at once. Kills only count after you take a contract.</p><button data-act="hroll" ${S.crowns>=S.lv*20?'':'disabled'}>New board now (${(S.lv*20).toLocaleString()}c)</button>`}
+ else if(huntTab==='shop')h+=HSHOP.map(([id,p])=>{const it=ITEMS[id];return`<div class="stat"><div class="row" style="flex-wrap:nowrap;gap:8px">${icon(id).replace('<svg','<svg width="28" height="28"')}<div><b>${esc(it.n)}</b><small>${esc(itemDesc(it))}</small></div></div><span style="color:var(--gold);font-weight:800;white-space:nowrap">${p} pts</span><button data-act="hbuy" data-id="${id}" ${H.pts>=p?'':'disabled'}>Get</button></div>`}).join('');
+ else{const ks=Object.keys(MOB).sort((a,b)=>MOB[a].lv-MOB[b].lv);h+='<p class="mut">Defeat 50, 200 and 500 of a monster for +4% damage against it at each mastery rank.</p>'+ks.map(k=>{const n=H.log[k]||0,ms=mastery(k),nx=MASTERY[ms];return`<div class="stat"><div><b style="${n?'':'color:var(--mut)'}">${n?esc(MOB[k].n):'???'}</b><small>Lv ${MOB[k].lv}${MOB[k].boss?' · MVP':''} · ${n} defeated${nx?' · next mastery at '+nx:' · mastered'}</small></div><span></span><b style="white-space:nowrap"><span style="color:var(--gold)">${'★'.repeat(ms)}</span><span style="opacity:.25">${'★'.repeat(3-ms)}</span></b></div>`}).join('')}
+ return h}
+function questHtml(){let h=`<p>"Everyone in Larkmere needs something. Help them out and they'll make it worth your while."</p>`;
+ const act=Object.keys(S.q.active).map(id=>QBY[id]).filter(Boolean),av=QUESTS.filter(qAvail),locked=av.filter(q=>q.lv>S.lv),open=av.filter(q=>q.lv<=S.lv);
+ if(act.length)h+='<h4>In progress</h4>'+act.map(q=>questRow(q,1)).join('');
+ h+='<h4>Available</h4>'+(open.length?open.map(q=>questRow(q,0)).join(''):'<p class="mut">Nothing new for you right now. Come back as you level up.</p>');
+ if(locked.length)h+=`<p class="mut">${locked.length} more quest${locked.length>1?'s':''} unlock at higher levels (next at Lv ${Math.min(...locked.map(q=>q.lv))}).</p>`;
+ const dn=Object.keys(S.q.done).length;if(dn)h+=`<p class="mut">Quests completed: ${dn} of ${QUESTS.length}.</p>`;return h}
+function questRow(q,active){const pr=qProg(q),ok=active&&qDone(q);
+ return`<div class="box"><b>${esc(q.n)}</b> <small>Lv ${q.lv}</small><br><small>${esc(q.d)}</small><br><small>${pr.map(p=>`<span style="color:${p.have>=p.n?'#78e8a2':'inherit'}">${esc(p.t)} ${p.c?p.have.toLocaleString()+'/'+p.n.toLocaleString():p.have+'/'+p.n}</span>`).join(' · ')}</small><br><small style="color:var(--gold)">Reward: ${esc(rwText(q))}</small>
+ <div class="row" style="margin-top:6px">${active?`<button class="cta" data-act="qturn" data-id="${q.id}" ${ok?'':'disabled'}>Turn in</button><button data-act="qdrop" data-id="${q.id}">Abandon</button>`:`<button class="cta" data-act="qtake" data-id="${q.id}" ${Object.keys(S.q.active).length>=5?'disabled':''}>Accept</button>`}</div></div>`}
+function questLogHtml(){const H=S.hunt,act=Object.keys(S.q.active).map(id=>QBY[id]).filter(Boolean);let h='<h4>Hunting contracts</h4>';
+ h+=H.active.length?H.active.map(c=>`<div class="stat"><div><b>${esc(huntName(c))}</b><small>${c.k}/${c.n}${c.k>=c.n?' · done, report to Kael':' · '+(c.m==='elite'?'any wild zone':esc(huntZone(c.m)))}</small></div><span></span><span></span></div>`).join(''):'<p class="mut">No contracts. Kael the Huntmaster in Larkmere posts new ones.</p>';
+ h+='<h4>Quests</h4>'+(act.length?act.map(q=>`<div class="stat w"><div><b>${esc(q.n)}</b><small>${qProg(q).map(p=>esc(p.t)+' '+(p.c?p.have.toLocaleString():p.have)+'/'+(p.c?p.n.toLocaleString():p.n)).join(' · ')}${qDone(q)?' · ready, see Mira':''}</small></div><button data-act="qdrop" data-id="${q.id}">Abandon</button></div>`).join(''):'<p class="mut">No quests. Mira in Larkmere has work for you.</p>');
+ const r=huntRank();h+=`<p class="mut">Hunter Rank: ${HRANKS[r][0]} · ${H.pts} points to spend · ${Object.keys(S.q.done).length}/${QUESTS.length} quests completed</p>`;return h}
+function trackHtml(){const H=S.hunt,rows=[];
+ for(const c of H.active)rows.push(`<p class="${c.k>=c.n?'ok':''}">${esc(huntName(c))} ${c.k}/${c.n}</p>`);
+ for(const id in S.q.active){const q=QBY[id];if(!q)continue;const d=qDone(q);rows.push(`<p class="${d?'ok':''}">${esc(q.n)}${d?' · done':' '+qProg(q).filter(p=>!p.c).map(p=>p.have+'/'+p.n).join(' ')}</p>`)}
+ return rows.slice(0,5).join('')}
+let huntTab='board';
+
 function npcHtml(n){
+ if(n.role==='hunt')return huntHtml();
+ if(n.role==='quest')return questHtml();
  if(n.role==='shop'){const w=CLASSES[S.cls].weapon,stock=['tonic_s','tonic','tonic_l','ether','feather','emberstone','w_'+w+'1','w_'+w+'2','w_'+w+'3','a1','a2','a3','h_cap','h_ribbon','sh_buckler','sh_tome','sh_quiver','f_sandals','f_boots','r_might','r_wit','r_swift','r_hawk','r_heart'].filter(canUse);
   let h=`<p class="mut">"Fresh tonics and good steel. What'll it be?"</p><div class="tabs"><button class="${shopTab==='buy'?'on':''}" data-act="tab" data-id="buy">Buy</button><button class="${shopTab==='sell'?'on':''}" data-act="tab" data-id="sell">Sell</button><span style="margin-left:auto;color:var(--gold);font-weight:800">${S.crowns.toLocaleString()}c</span></div>`;
   if(shopTab==='buy')h+=stock.map(id=>{const it=ITEMS[id],own=S.inv[id]||0,pr=it.buy||it.price;return`<div class="stat"><div class="row" style="flex-wrap:nowrap;gap:8px">${icon(id).replace('<svg','<svg width="28" height="28"')}<div><b>${esc(it.n)}</b><small>${esc(it.t==='etc'?'Upgrade material':itemDesc(it))} · ${pr.toLocaleString()}c${own?' · have '+own:''}</small></div></div>${it.t==='use'?`<button data-act="buy" data-id="${id}" data-n="10" ${S.crowns>=pr*10?'':'disabled'}>x10</button>`:'<span></span>'}<button data-act="buy" data-id="${id}" data-n="1" ${S.crowns>=pr?'':'disabled'}>Buy</button></div>`}).join('');
@@ -1057,7 +1120,7 @@ function npcHtml(n){
   return`<p>"Bring me steel and I'll make it sing. Up to +4 never fails. Past that the forge gets moody, and I'll need an Emberstone."</p><p class="mut">Each level adds attack to weapons and defense to armor, headgear, off-hands and boots. You have ${S.crowns.toLocaleString()}c and ${S.inv.emberstone||0} Emberstone.</p>`+(rows||'<p class="mut">Equip some gear first.</p>')}
  if(n.role==='heal')return`<p>"Rest a moment, traveler. The light mends all."</p><button class="cta" data-act="heal" style="width:100%">Restore health and SP</button>`;
  if(n.role==='warp')return`<p>"I can row you anywhere in Emberfall. For a price."</p>`+ZONES.map((z,i)=>z.town?'':`<div class="stat"><div><b>${z.n}</b><small>Lv ${z.lv[0]}–${z.lv[1]}</small></div><span style="color:var(--gold);font-weight:800">${z.lv[0]*12}c</span><button data-act="warp" data-id="${i}" ${S.crowns>=z.lv[0]*12?'':'disabled'}>Go</button></div>`).join('');
- const tips=['Whisperfield lies east of town. Dewblobs there are gentle prey for new heroes.','Spend stat points from the Hero menu. Your class favors '+STATN[CLASSES[S.cls].main][0]+'.','Mosslings, Thornboars and others marked as aggressive will chase you on sight.','Every wild zone has an MVP boss. Deal the most damage to win its prize. The Map shows when each one returns.','Bram the Smith upgrades your gear. Past +4 he needs an Emberstone, and a failed upgrade can cost a level.','Glowing purple monsters are Elites: four times tougher, with triple the loot.','Tap another adventurer to invite them to your party. Clerics will heal you!','Sell monster materials to Hollis for crowns, then buy better gear.','At job level 5 your second skill unlocks. At base 15 and job 10, see Master Aldric.'];
+ const tips=['Whisperfield lies east of town. Dewblobs there are gentle prey for new heroes.','Spend stat points from the Hero menu. Your class favors '+STATN[CLASSES[S.cls].main][0]+'.','Mosslings, Thornboars and others marked as aggressive will chase you on sight.','Every wild zone has an MVP boss. Deal the most damage to win its prize. The Map shows when each one returns.','Bram the Smith upgrades your gear. Past +4 he needs an Emberstone, and a failed upgrade can cost a level.','Glowing purple monsters are Elites: four times tougher, with triple the loot.','Kael the Huntmaster pays for monster contracts. Hunter points buy gear you cannot find anywhere else.','Mira hands out item quests. Bring the materials and she rewards you with unique gear.','Sell monster materials to Hollis for crowns, then buy better gear.','At job level 5 your second skill unlocks. At base 15 and job 10, see Master Aldric.'];
  return`<p>"${tips[(T|0)%tips.length]}"</p><button data-act="tip">Another tip</button>`}
 $('sheetB').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
  switch(a){
@@ -1069,8 +1132,6 @@ $('sheetB').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
   const base=it.base||key;let nr=r;if(rnd()<REFCH[r]){nr=r+1;toast('Success! Now +'+nr);sfx('lvl');fxRing(P.x,P.y-10,40,'#ffcf5a')}else{if(r>=5)nr=r-1;toast(nr<r?'Failed: dropped to +'+nr:'The forge sputters. Failed');sfx('hurt')}
   if(nr!==r){const nk=nr?base+'+'+nr:base;ensureItem(nk);remItem(key);addItem(nk);S.eq[id]=nk}break}
  case'stat':if(S.pts>0){S.pts--;S.st[id]++;sfx('pick')}break;
- case'kick':{const bt=P.party[+id];if(bt){bt.party=false;bt.life=rr(20,60);P.party.splice(+id,1);chat('cp','Party',bt.name+' left the party.')}break}
- case'sim':S.opts.sim=simOn()?0:1;if(!simOn()){for(const bt of L.bots)if(!bt.party)bt.gone=true;L.bots=L.bots.filter(x=>!x.gone)}break;
  case'srvaddr':{const v=$('srvaddr').value.trim();if(v&&!/^(wss?|https?):\/\/[\w.-]+(:\d+)?\/?$/.test(v)&&!/^[\w.-]+(:\d+)?$/.test(v)){toast('That does not look like a server address');break}window.efNet.setServer(v);toast(v?'Server address saved':'Using the default server');chat('cs','System','Connecting to '+window.efNet.server()+'…');break}
  case'leavept':NET.pt=null;refreshParty();chat('cp','Party','You left the party.');netSend(true);break;
  case'snd':S.opts.snd=S.opts.snd?0:1;break;case'mus':S.opts.mus=S.opts.mus?0:1;break;
@@ -1084,7 +1145,19 @@ $('sheetB').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case'advance':if(S.lv>=15&&S.jl>=10&&!S.adv){S.adv=true;S.jl=1;S.jexp=0;S.pts+=5;const s=stats();S.hp=s.maxHp;S.sp=s.maxSp;levelFx('You are now a '+CLASSES[S.cls].adv+'!');chat('ca','World',S.name+' has become a '+CLASSES[S.cls].adv+'!')}break;
  case'heal':{const s=stats();S.hp=s.maxHp;S.sp=s.maxSp;healP(0);toast('Fully restored');break}
  case'warp':{const z=ZONES[+id],cost=z.lv[0]*12;if(S.crowns>=cost){S.crowns-=cost;closeSheet();const c=ZS>>1;enterZone(+id,c*TILE+16,(c+1)*TILE+16);return}break}
- case'tip':T+=1;break}
+ case'tip':T+=1;break;
+ case'htab':huntTab=id;break;
+ case'htake':{const H=S.hunt,c=H.board.find(x=>x.id===id);if(!c||H.active.length>=3)break;H.board=H.board.filter(x=>x!==c);H.active.push(c);toast('Contract taken: hunt '+c.n+' '+huntName(c));sfx('buy');break}
+ case'hdrop':S.hunt.active=S.hunt.active.filter(c=>c.id!==id);toast('Contract dropped');break;
+ case'hturn':{const H=S.hunt,c=H.active.find(x=>x.id===id);if(!c||c.k<c.n)break;H.active=H.active.filter(x=>x!==c);const r0=huntRank();H.pts+=c.p;H.tot+=c.p;S.crowns+=c.c;gainExp(c.exp,Math.round(c.exp*.6));H.done=(H.done||0)+1;
+  toast('Contract paid: '+c.c.toLocaleString()+'c · '+c.p+' hunter points');sfx('buy');if(huntRank()>r0){banner('Hunter Rank up!',HRANKS[huntRank()][0]);chat('ca','World',S.name+' is now a '+HRANKS[huntRank()][0]+' hunter!')}break}
+ case'hroll':if(S.crowns>=S.lv*20){S.crowns-=S.lv*20;huntBoard(true);sfx('buy')}break;
+ case'hbuy':{const e=HSHOP.find(x=>x[0]===id);if(!e||S.hunt.pts<e[1])break;S.hunt.pts-=e[1];addItem(id,1);toast('Got '+ITEMS[id].n);sfx('buy');break}
+ case'qtake':{const q=QBY[id];if(!q||!qAvail(q)||q.lv>S.lv||Object.keys(S.q.active).length>=5)break;S.q.active[id]={};toast('Quest accepted: '+q.n);sfx('buy');qCheck();break}
+ case'qdrop':delete S.q.active[id];qNote[id]=0;toast('Quest abandoned');break;
+ case'qturn':{const q=QBY[id];if(!q||!S.q.active[id]||!qDone(q))break;for(const[it,n]of q.need||[])remItem(it,n);if(q.cost)S.crowns-=q.cost;
+  delete S.q.active[id];S.q.done[id]=1;for(const[it,n]of q.rw.items)addItem(rwId(it),n);if(q.rw.c)S.crowns+=q.rw.c;if(q.rw.exp)gainExp(q.rw.exp,Math.round(q.rw.exp*.6));
+  banner('Quest complete!',q.n+' · '+rwText(q));sfx('lvl');chat('cs','Quest','Completed '+q.n+'. Reward: '+rwText(q));break}}
  saveNow();renderSheet()});
 $('sheetX').onclick=closeSheet;$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shopTab='buy';openSheet(b.dataset.p)}});
@@ -1092,13 +1165,11 @@ function openNpc(n){shopTab='buy';openSheet('npc',n)}
 
 /* ================= BOT POPUP ================= */
 let popBot=null;
-function showPop(b,sx,sy){popBot=b;const e=$('pop');e.innerHTML=`<b>${esc(b.name)}</b><small>Lv ${b.lv} ${esc(clsName(b))} · ${b.remote?'real player':'simulated adventurer'}${b.party?' · in your party':''}</small><div class="row">${b.party?'':'<button class="cta" data-a="inv">Invite</button>'}<button data-a="wave">Wave</button><button data-a="x">Close</button></div>`;e.hidden=false;e.style.left=clamp(sx-105,8,W-218)+'px';e.style.top=clamp(sy-120,8,H-140)+'px'}
+function showPop(b,sx,sy){popBot=b;const e=$('pop');e.innerHTML=`<b>${esc(b.name)}</b><small>Lv ${b.lv} ${esc(clsName(b))} · real player${b.party?' · in your party':''}</small><div class="row">${b.party?'':'<button class="cta" data-a="inv">Invite</button>'}<button data-a="wave">Wave</button><button data-a="x">Close</button></div>`;e.hidden=false;e.style.left=clamp(sx-105,8,W-218)+'px';e.style.top=clamp(sy-120,8,H-140)+'px'}
 $('pop').addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;
  if(a.dataset.a==='acc'||a.dataset.a==='dec'){$('pop').hidden=true;const iv=NET.pend;NET.pend=null;if(a.dataset.a==='acc'&&iv){NET.pt=iv.pt;chat('cp','Party','You joined '+iv.name+"'s party.");refreshParty();netSend(true)}return}
  const b=popBot;$('pop').hidden=true;if(!b||b.gone)return;
- if(b.remote){if(a.dataset.a==='inv')netInvite(b);else if(a.dataset.a==='wave'){NET.wv={to:b.peer,i:++NET.waveI};P.say={text:'o/',t:2};netSend(true)}return}
- if(a.dataset.a==='inv'){if(P.party.length>=3){toast('Party is full (3)');return}const ok=Math.abs(b.lv-S.lv)<=15&&rnd()<.8&&!b.vend;later(rr(.6,1.4),()=>{if(b.gone)return;if(ok){b.party=true;b.vend=null;P.party.push(b);b.say={text:pick(['sure!','lets go','ty for invite','omw']),t:3};chat('cp','Party',b.name+' joined your party.');sfx('buy')}else{b.say={text:pick(['sorry, busy','no thx','lvl gap too big','afk sorry']),t:3};chat('cl',b.name,b.say.text)}})}
- else if(a.dataset.a==='wave'){P.say={text:'o/',t:2};later(1,()=>{if(!b.gone){b.say={text:pick(['o/','hi!',':)','\\o']),t:3}}})}});
+ if(a.dataset.a==='inv')netInvite(b);else if(a.dataset.a==='wave'){NET.wv={to:b.peer,i:++NET.waveI};P.say={text:'o/',t:2};netSend(true)}});
 
 /* ================= INPUT ================= */
 let touch=null;const keys=new Set();
@@ -1111,7 +1182,6 @@ function tap(sx,sy){const wx=(sx-W/2)/SC+cam.x,wy=(sy-H/2)/SC+cam.y;
  if(best){P.target=best;P.dest=null;P.npc=null;return}
  for(const n of L.npcs)if(Math.hypot(n.x-wx,n.y-16-wy)<26){P.npc=n;P.target=null;P.dest=null;return}
  for(const r of NET.peers.values())if(r.z===L.zi&&!r.dead&&Math.hypot(r.x-wx,r.y-16-wy)<22){showPop(r,sx,sy);return}
- for(const b of L.bots)if(Math.hypot(b.x-wx,b.y-16-wy)<22){showPop(b,sx,sy);return}
  P.target=null;P.npc=null;P.dest={x:wx,y:wy};P.path=null}
 addEventListener('keydown',e=>{if(state!=='game'||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys.add(k);e.preventDefault()}
  if(k===' '){attackBtn();e.preventDefault()}if(k==='1')useSkill(0);if(k==='2')useSkill(1);if(k==='3')useSkill(2);if(k==='q')useBestPot('hp');if(k==='e')useBestPot('sp');if(k==='enter'){openChat();e.preventDefault()}if(k==='escape')closeSheet()});
@@ -1193,8 +1263,8 @@ $('cGo').onclick=()=>{const name=$('cname').value.trim().replace(/\s+/g,' ');if(
  const s={v:1,name,cls:cSel,hair:HAIR[cHair],skin:SKIN[cSkin],adv:false,lv:1,jl:1,exp:0,jexp:0,pts:4,st,hp:0,sp:0,crowns:80,inv:{tonic_s:8,feather:1},eq:{w:'w_'+CLASSES[cSel].weapon+'0',a:'a0'},zone:4,x:c*TILE+16,y:(c+3)*TILE+16,opts:{snd:1,mus:1},kills:0};
  s.inv[s.eq.w]=1;s.inv.a0=1;const ss=stats(s);s.hp=ss.maxHp;s.sp=ss.maxSp;$('cname').value='';startGame(s,true)};
 function startGame(sv,isNew){S=sv;S.opts=S.opts||{snd:1,mus:1};
- S.eq=Object.assign({w:null,a:null,hd:null,sh:null,ft:null,ac1:null,ac2:null},S.eq);S.bt=S.bt||{};
- for(const k of Object.keys(S.inv))if(!ensureItem(k))delete S.inv[k];for(const k in S.eq)if(S.eq[k]&&(!ensureItem(S.eq[k])||!S.inv[S.eq[k]]))S.eq[k]=null;state='game';show(null);$('hud').hidden=false;P.party=[];P.dead=false;P.auto=false;P.cd=[0,0,0];chatEl.innerHTML='';
+ S.eq=Object.assign({w:null,a:null,hd:null,sh:null,ft:null,ac1:null,ac2:null},S.eq);S.bt=S.bt||{};S.hunt=Object.assign({pts:0,tot:0,log:{},active:[],board:[],bt:0},S.hunt);S.q=Object.assign({active:{},done:{}},S.q);qNote={};
+ for(const k of Object.keys(S.inv))if(!ensureItem(k))delete S.inv[k];for(const k in S.eq)if(S.eq[k]&&(!ensureItem(S.eq[k])||!S.inv[S.eq[k]]))S.eq[k]=null;state='game';show(null);$('hud').hidden=false;P.dead=false;P.auto=false;P.cd=[0,0,0];chatEl.innerHTML='';
  if(S.hp<=0)S.hp=stats().maxHp;
  enterZone(S.zone??4,S.x,S.y,false);
  chat('cs','System','Welcome to '+SRV.n+', '+S.name+'!'+(isNew?' Head east to Whisperfield to begin your journey. Talk to Pell the guide for tips.':''));
